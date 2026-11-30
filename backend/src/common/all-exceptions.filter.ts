@@ -9,6 +9,7 @@ import {
 import { STATUS_CODES } from 'node:http';
 import type { Response } from 'express';
 import { Prisma } from '../generated/prisma/client';
+import { toIsoUtc } from './iso-date';
 import type { RequestWithId } from './request-id.middleware';
 
 export interface ErrorDetail {
@@ -82,7 +83,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message: normalized.message,
       ...(normalized.details ? { details: normalized.details } : {}),
       requestId: req.requestId,
-      timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      timestamp: toIsoUtc(new Date()),
       path,
     };
 
