@@ -4,6 +4,7 @@ import { IsNotEmpty, IsString } from 'class-validator';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
+import { Public } from '../src/auth/decorators/public.decorator';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { setupApp } from '../src/setup-app';
 import type { ErrorResponseBody } from '../src/common/all-exceptions.filter';
@@ -17,6 +18,7 @@ class ProbeDto {
 }
 
 /** Controlador exclusivo de pruebas para ejercitar la configuración transversal. */
+@Public()
 @Controller('__probe')
 class ProbeController {
   @Get('boom')
@@ -78,7 +80,7 @@ describe('Seguridad base de la API (e2e)', () => {
 
   it('responde 404 con formato uniforme sin reflejar la query string', async () => {
     const res = await request(app.getHttpServer()).get(
-      '/auth/login?username=admin&password=Secreta123',
+      '/no-existe?username=admin&password=Secreta123',
     );
 
     expect(res.status).toBe(404);
@@ -86,7 +88,7 @@ describe('Seguridad base de la API (e2e)', () => {
       statusCode: 404,
       error: 'Not Found',
       code: 'ROUTE_NOT_FOUND',
-      path: '/auth/login',
+      path: '/no-existe',
     });
     expect(errorBody(res).timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     expect(JSON.stringify(res.body)).not.toContain('Secreta123');
