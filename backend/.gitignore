@@ -1,0 +1,20 @@
+# Archivo autocontenido: el backend debe poder extraerse a su propio repositorio.
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Dependencias y artefactos
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Cliente Prisma generado (se regenera con `npm install` / `npm run prisma:generate`)
+src/generated/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
