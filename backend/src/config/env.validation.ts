@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsEnum,
   IsInt,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -63,6 +64,29 @@ export class EnvironmentVariables {
   )
   @IsBoolean()
   SWAGGER_ENABLED = false;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  LOGIN_RATE_LIMIT = 5;
+
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  @Min(1)
+  @Max(86400)
+  LOGIN_RATE_TTL_SECONDS = 60;
+
+  /** Contraseñas de los usuarios de prueba creados por `npm run db:load` (opcionales). */
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  SEED_ADMIN_PASSWORD?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(8)
+  SEED_MANAGER_PASSWORD?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
