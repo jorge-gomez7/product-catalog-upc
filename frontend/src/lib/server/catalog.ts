@@ -1,0 +1,70 @@
+import "server-only";
+import type { Category, Product, ProductInput, Subcategory } from "../types";
+import { ApiError } from "./api-client";
+import { authedRequest } from "./dal";
+
+export const PAGE_SIZE = 20;
+
+export interface ProductPage {
+  items: Product[];
+  total: number;
+  page: number;
+  pageCount: number;
+}
+
+export async function listProducts({ page, upc }: { page: number; upc?: string }): Promise<ProductPage> {
+  const params = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    offset: String((page - 1) * PAGE_SIZE),
+  });
+  if (upc) params.set("upcCode", upc);
+
+  const { data, headers } = await authedRequest<Product[]>(`/products?${params.toString()}`);
+  const total = Number(headers.get("X-Total-Count") ?? data.length);
+  return { items: data, total, page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+/** Detalle de un producto; null si no existe. */
+export async function getProduct(id: number): Promise<Product | null> {
+  try {
+    return (await authedRequest<Product>(`/products/${id}`)).data;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function findProductByUpc(upcCode: string): Promise<Product | null> {
+  const { data } = await authedRequest<Product[]>(`/products?upcCode=${encodeURIComponent(upcCode)}`);
+  return data[0] ?? null;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  return (await authedRequest<Category[]>("/categories")).data;
+}
+
+export async function getSubcategories(categoryCode: string): Promise<Subcategory[]> {
+  return (
+    await authedRequest<Subcategory[]>(`/categories/${encodeURIComponent(categoryCode)}/subcategories`)
+  ).data;
+}
+
+const toPayload = (input: ProductInput) => ({
+  upcCode: input.upcCode,
+  upcDescription: input.upcDescription || null,
+  categoryCode: input.categoryCode,
+  subCategoryCode: input.subCategoryCode,
+});
+
+export async function createProduct(input: ProductInput): Promise<Product> {
+  return (await authedRequest<Product>("/products", { method: "POST", body: toPayload(input) })).data;
+}
+
+export async function updateProduct(id: number, input: ProductInput): Promise<Product> {
+  return (await authedRequest<Product>(`/products/${id}`, { method: "PUT", body: toPayload(input) }))
+    .data;
+}
+
+export async function deleteProduct(id: number): Promise<void> {
+  await authedRequest<void>(`/products/${id}`, { method: "DELETE" });
+}
