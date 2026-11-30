@@ -1,0 +1,112 @@
+// Modelo físico del catálogo de productos UPC.
+// Restricciones CHECK adicionales (no expresables en Prisma) se definen en el
+// SQL de la migración inicial: prisma/migrations/*_init/migration.sql
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  manager
+
+  @@map("user_role")
+}
+
+enum ImportRowStatus {
+  IMPORTED
+  IMPORTED_WITH_WARNINGS
+  DUPLICATE
+  REJECTED
+
+  @@map("import_row_status")
+}
+
+/// Categoría del catálogo. El CSV solo provee códigos; el nombre es opcional.
+model Category {
+  code          String        @id @db.VarChar(10)
+  name          String?       @db.VarChar(100)
+  subcategories Subcategory[]
+
+  @@map("category")
+}
+
+/// SubCategoría; pertenece a exactamente una Categoría.
+model Subcategory {
+  code         String    @id @db.VarChar(20)
+  name         String?   @db.VarChar(100)
+  categoryCode String    @map("category_code") @db.VarChar(10)
+  category     Category  @relation(fields: [categoryCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  products     Product[]
+
+  @@index([categoryCode])
+  @@map("subcategory")
+}
+
+/// Producto. La Categoría se deriva de la SubCategoría (3FN, sin redundancia).
+model Product {
+  id               Int         @id @default(autoincrement())
+  /// Texto de 12 dígitos: preserva ceros iniciales (no numérico).
+  upcCode          String      @unique @map("upc_code") @db.Char(12)
+  /// true cuando el UPC proviene de notación científica en el CSV y sus dígitos
+  /// finales no pueden verificarse contra el identificador original.
+  upcPrecisionLoss Boolean     @default(false) @map("upc_precision_loss")
+  upcDescription   String?     @map("upc_description") @db.VarChar(255)
+  subcategoryCode  String      @map("subcategory_code") @db.VarChar(20)
+  subcategory      Subcategory @relation(fields: [subcategoryCode], references: [code], onDelete: Restrict, onUpdate: Restrict)
+  dateAdded        DateTime    @map("date_added") @db.Timestamptz(0)
+  updatedDate      DateTime    @map("updated_date") @db.Timestamptz(0)
+  addedBy          String      @map("added_by") @db.VarChar(100)
+  modifiedBy       String      @map("modified_by") @db.VarChar(100)
+  importRows       ImportRow[]
+
+  @@index([subcategoryCode])
+  @@map("product")
+}
+
+/// Usuario de la aplicación. La contraseña se almacena solo como hash Argon2id.
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(254)
+  passwordHash String   @map("password_hash")
+  role         UserRole
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+
+  @@map("app_user")
+}
+
+/// Trazabilidad de la carga inicial: una fila por cada línea del CSV, con su
+/// contenido original sin alterar, el resultado y las incidencias detectadas.
+/// La clave (source_file, line_number) hace idempotente la importación.
+model ImportRow {
+  id             Int             @id @default(autoincrement())
+  sourceFile     String          @map("source_file") @db.VarChar(255)
+  lineNumber     Int             @map("line_number")
+  /// SHA-256 de la línea original; permite detectar cambios en el archivo.
+  rowHash        String          @map("row_hash") @db.Char(64)
+  sourceId       String?         @map("source_id") @db.VarChar(50)
+  /// Línea original exacta del CSV.
+  rawLine        String          @map("raw_line")
+  /// Campos originales tal como se leyeron del CSV.
+  rawData        Json            @map("raw_data")
+  /// Valores normalizados (null si la fila fue rechazada antes de normalizar).
+  normalizedData Json?           @map("normalized_data")
+  status         ImportRowStatus
+  /// Transformaciones, advertencias y motivos de rechazo.
+  issues         Json            @default("[]")
+  productId      Int?            @map("product_id")
+  product        Product?        @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  processedAt    DateTime        @default(now()) @map("processed_at") @db.Timestamptz(0)
+
+  @@unique([sourceFile, lineNumber])
+  @@index([status])
+  @@index([productId])
+  @@map("import_row")
+}
