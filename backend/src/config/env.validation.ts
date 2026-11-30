@@ -18,7 +18,8 @@ export enum NodeEnv {
   Test = 'test',
 }
 
-const ORIGIN_LIST = /^$|^https?:\/\/[^\s,]+(,https?:\/\/[^\s,]+)*$/;
+// "*" (cualquier origen, requerimiento original), lista de orígenes http(s) o vacío (ninguno).
+const CORS_ORIGINS_FORMAT = /^\*?$|^https?:\/\/[^\s,*]+(,https?:\/\/[^\s,*]+)*$/;
 
 /**
  * Contrato de configuración del backend. La aplicación no arranca si alguna
@@ -54,10 +55,21 @@ export class EnvironmentVariables {
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.replace(/\s/g, '') : value,
   )
-  @Matches(ORIGIN_LIST, {
-    message: 'CORS_ORIGINS debe ser una lista de orígenes http(s) separados por comas',
+  @Matches(CORS_ORIGINS_FORMAT, {
+    message:
+      'CORS_ORIGINS debe ser "*" o una lista de orígenes http(s) separados por comas (sin mezclar ambos)',
   })
-  CORS_ORIGINS = '';
+  CORS_ORIGINS = '*';
+
+  /**
+   * Proxies de confianza para X-Forwarded-For (configuración `trust proxy` de Express).
+   * Por defecto `loopback`: el servidor de Next.js (BFF) en la misma máquina puede
+   * informar la IP real del cliente; un cliente remoto no puede falsearla.
+   */
+  @Matches(/^(false|loopback|[0-9a-fA-F.:/]+(,[0-9a-fA-F.:/]+)*)$/, {
+    message: 'TRUST_PROXY debe ser false, loopback o una lista de IP/CIDR separadas por comas',
+  })
+  TRUST_PROXY = 'loopback';
 
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.toLowerCase() === 'true' : value,
@@ -104,8 +116,4 @@ export function validateEnv(config: Record<string, unknown>): EnvironmentVariabl
   }
 
   return env;
-}
-
-export function parseCorsOrigins(value: string): string[] {
-  return value.split(',').filter((origin) => origin.length > 0);
 }

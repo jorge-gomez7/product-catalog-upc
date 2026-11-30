@@ -35,4 +35,18 @@ describe('Rate limiting del login (e2e)', () => {
     // El límite aplica solo al login.
     await request(app.getHttpServer()).get('/products').expect(401);
   });
+
+  it('detrás del BFF (proxy de confianza) aplica el límite por IP del cliente final', async () => {
+    const attemptFrom = (ip: string) =>
+      request(app.getHttpServer())
+        .post('/auth/login')
+        .set('X-Forwarded-For', ip)
+        .send({ username: ADMIN.username, password: 'incorrecta' });
+
+    for (let i = 0; i < 3; i++) await attemptFrom('203.0.113.10').expect(401);
+    await attemptFrom('203.0.113.10').expect(429);
+
+    // Otro cliente detrás del mismo servidor de Next.js no queda bloqueado.
+    await attemptFrom('203.0.113.11').expect(401);
+  });
 });

@@ -12,7 +12,7 @@ describe('validateEnv', () => {
     expect(env.NODE_ENV).toBe('development');
     expect(env.PORT).toBe(3000);
     expect(env.JWT_EXPIRES_IN).toBe('1h');
-    expect(env.CORS_ORIGINS).toBe('');
+    expect(env.CORS_ORIGINS).toBe('*');
     expect(env.SWAGGER_ENABLED).toBe(false);
   });
 
@@ -31,7 +31,10 @@ describe('validateEnv', () => {
     ['JWT_EXPIRES_IN inválido', { JWT_EXPIRES_IN: 'never' }],
     ['PORT fuera de rango', { PORT: '70000' }],
     ['NODE_ENV desconocido', { NODE_ENV: 'staging' }],
-    ['CORS_ORIGINS comodín', { CORS_ORIGINS: '*' }],
+    ['CORS_ORIGINS mezclando comodín y lista', { CORS_ORIGINS: '*,http://localhost:3001' }],
+    ['CORS_ORIGINS con comodín parcial', { CORS_ORIGINS: 'https://*.example.com' }],
+    ['CORS_ORIGINS sin esquema http(s)', { CORS_ORIGINS: 'localhost:3001' }],
+    ['TRUST_PROXY arbitrario', { TRUST_PROXY: 'true' }],
   ])('rechaza la configuración: %s', (_case, override) => {
     expect(() => validateEnv({ ...validEnv, ...override })).toThrow(
       'Configuración de entorno inválida',

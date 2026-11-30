@@ -1,10 +1,12 @@
 import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { createValidationPipe } from './common/validation.pipe';
-import { REQUEST_ID_HEADER, requestIdMiddleware } from './common/request-id.middleware';
-import { EnvironmentVariables, parseCorsOrigins } from './config/env.validation';
+import { requestIdMiddleware } from './common/request-id.middleware';
+import { buildCorsOptions } from './config/cors';
+import { EnvironmentVariables } from './config/env.validation';
 
 /**
  * Configuración transversal de la aplicación. Se comparte entre `main.ts` y
@@ -13,19 +15,15 @@ import { EnvironmentVariables, parseCorsOrigins } from './config/env.validation'
 export function setupApp(app: INestApplication): void {
   const config = app.get<ConfigService<EnvironmentVariables, true>>(ConfigService);
 
+  // IP real del cliente detrás del BFF (rate limiting por usuario, no por servidor).
+  const trustProxy = config.get('TRUST_PROXY', { infer: true });
+  (app as NestExpressApplication).set('trust proxy', trustProxy === 'false' ? false : trustProxy);
+
   app.use(requestIdMiddleware);
   app.use(helmet());
 
-  // CORS restringido a una allowlist explícita (vacía = ningún origen).
-  const origins = parseCorsOrigins(config.get('CORS_ORIGINS', { infer: true }));
-  app.enableCors({
-    origin: origins.length > 0 ? origins : false,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Authorization', 'Content-Type', REQUEST_ID_HEADER],
-    exposedHeaders: [REQUEST_ID_HEADER, 'X-Total-Count'],
-    credentials: false,
-    maxAge: 600,
-  });
+  // CORS: cualquier origen por defecto (requerimiento) o allowlist configurable.
+  app.enableCors(buildCorsOptions(config.get('CORS_ORIGINS', { infer: true })));
 
   app.useGlobalPipes(createValidationPipe());
   app.enableShutdownHooks();

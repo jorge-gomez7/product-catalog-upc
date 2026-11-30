@@ -124,17 +124,22 @@ describe('Seguridad base de la API (e2e)', () => {
     );
   });
 
-  it('CORS: permite el origen configurado y no habilita orígenes ajenos', async () => {
-    const allowed = await request(app.getHttpServer())
+  it('CORS: permite cualquier origen sin credenciales y expone X-Total-Count', async () => {
+    const preflight = await request(app.getHttpServer())
       .options('/__probe/validate')
-      .set('Origin', 'http://localhost:3001')
-      .set('Access-Control-Request-Method', 'POST');
-    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3001');
+      .set('Origin', 'https://cualquier-origen.example.com')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'authorization,content-type');
 
-    const foreign = await request(app.getHttpServer())
-      .options('/__probe/validate')
-      .set('Origin', 'https://evil.example.com')
-      .set('Access-Control-Request-Method', 'POST');
-    expect(foreign.headers['access-control-allow-origin']).toBeUndefined();
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe('*');
+    expect(preflight.headers['access-control-allow-credentials']).toBeUndefined();
+    expect(preflight.headers['access-control-allow-headers']).toContain('Authorization');
+
+    const simple = await request(app.getHttpServer())
+      .get('/no-existe')
+      .set('Origin', 'https://otro.example.com');
+    expect(simple.headers['access-control-allow-origin']).toBe('*');
+    expect(simple.headers['access-control-expose-headers']).toContain('X-Total-Count');
   });
 });
