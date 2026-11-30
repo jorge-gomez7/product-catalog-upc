@@ -118,7 +118,7 @@ describe('ProductsService', () => {
 
     it('retira la marca de precisión cuando el usuario corrige el UPC', async () => {
       prisma.product.findUnique.mockResolvedValue({
-        upcCode: '795107000000',
+        upcCode: '424000000000',
         upcPrecisionLoss: true,
       });
       await service.update(10, input, admin);

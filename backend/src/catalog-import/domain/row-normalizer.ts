@@ -1,7 +1,7 @@
 import { CsvRecord } from './csv-parser';
 import { parseCsvDate } from './dates';
 import { hasErrors, ImportIssue, issue, IssueCode } from './import-issue';
-import { normalizeUpc } from './upc';
+import { hasValidUpcCheckDigit, normalizeUpc } from './upc';
 
 /** Columnas oficiales del archivo, en orden. */
 export const EXPECTED_COLUMNS = [
@@ -249,17 +249,30 @@ export function normalizeRow(record: CsvRecord): RowNormalizationResult {
   // UPC
   const upc = normalizeUpc(rawUpc);
   if (!upc.ok) {
+    const messages = {
+      empty: 'UpcCode es obligatorio',
+      'invalid-length': `UpcCode tiene ${upc.digits} dígitos y se esperaban 12; no se completan dígitos sin evidencia`,
+      'invalid-format':
+        'UpcCode no es un código numérico de 12 dígitos; no se corrige su contenido',
+    } as const;
     issues.push(
-      upc.reason === 'empty'
-        ? issue(IssueCode.UPC_REQUIRED, 'error', 'UpcCode es obligatorio', { field: 'UpcCode' })
-        : issue(
-            IssueCode.UPC_INVALID_FORMAT,
-            'error',
-            'UpcCode no es un código numérico de 12 dígitos; no se corrige su contenido',
-            { field: 'UpcCode', originalValue: rawUpc },
-          ),
+      issue(
+        upc.reason === 'empty' ? IssueCode.UPC_REQUIRED : IssueCode.UPC_INVALID_FORMAT,
+        'error',
+        messages[upc.reason],
+        { field: 'UpcCode', ...(upc.reason === 'empty' ? {} : { originalValue: rawUpc }) },
+      ),
     );
   } else {
+    if (upc.whitespaceTrimmed) {
+      issues.push(
+        issue(IssueCode.WHITESPACE_TRIMMED, 'info', 'Se eliminaron espacios alrededor del UPC', {
+          field: 'UpcCode',
+          originalValue: rawUpc,
+          normalizedValue: upc.value,
+        }),
+      );
+    }
     if (upc.precisionLoss) {
       issues.push(
         issue(
@@ -269,25 +282,27 @@ export function normalizeRow(record: CsvRecord): RowNormalizationResult {
           { field: 'UpcCode', originalValue: rawUpc, normalizedValue: upc.value },
         ),
       );
-    } else if (upc.fromScientificNotation) {
-      issues.push(
-        issue(
-          IssueCode.UPC_SCIENTIFIC_NOTATION_EXPANDED,
-          'info',
-          'UPC en notación científica expandido sin pérdida de dígitos',
-          { field: 'UpcCode', originalValue: rawUpc, normalizedValue: upc.value },
-        ),
-      );
-    }
-    if (upc.leadingZerosRestored) {
-      issues.push(
-        issue(
-          IssueCode.UPC_LEADING_ZEROS_RESTORED,
-          'warning',
-          'UPC de 11 dígitos: se restituyó el cero inicial perdido',
-          { field: 'UpcCode', originalValue: rawUpc, normalizedValue: upc.value },
-        ),
-      );
+    } else {
+      if (upc.fromScientificNotation) {
+        issues.push(
+          issue(
+            IssueCode.UPC_SCIENTIFIC_NOTATION_EXPANDED,
+            'info',
+            'UPC en notación científica expandido sin pérdida de dígitos',
+            { field: 'UpcCode', originalValue: rawUpc, normalizedValue: upc.value },
+          ),
+        );
+      }
+      if (!hasValidUpcCheckDigit(upc.value)) {
+        issues.push(
+          issue(
+            IssueCode.UPC_CHECK_DIGIT_INVALID,
+            'warning',
+            'El dígito verificador UPC-A no coincide: posible error de captura (no se corrige)',
+            { field: 'UpcCode', originalValue: rawUpc },
+          ),
+        );
+      }
     }
   }
 

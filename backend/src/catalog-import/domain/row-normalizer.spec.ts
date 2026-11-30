@@ -1,46 +1,50 @@
-import { parseCsv } from './csv-parser';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CsvRecord, parseCsv } from './csv-parser';
 import { IssueCode } from './import-issue';
 import { isValidHeader, normalizeRow } from './row-normalizer';
 
-/** Líneas reales de data/productos.csv. */
-const LINES = {
-  valid:
-    '1,Bebida Energizante Sin Azúcar 473ml Pack 6,7.95107E+11,BEB,BEB-ENE,2025-11-26T17:03:38Z,2025-11-30T17:03:38Z,dhernandez,kmartinez,',
-  elevenDigits:
-    '102,Agua Mineral 1.5L,10433218194,BEB,BEB-AGU,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,mrivera,mrivera,',
-  letterInUpc:
-    '105,Detergente Líquido 3L,32871O122691,LIM,LIM-DET,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,acastro,acastro,',
-  lowercase:
-    '108,Yogur Bebible Fresa 1L,2.35116E+11,lac,lac-yog,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,kmartinez,kmartinez,',
-  quotedComma:
-    '109,"Galletas de Avena, Pasas y Miel 300g",3.10341E+11,SNK,SNK-GAL,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,mrivera,mrivera,',
-  noDescription:
-    '111,,2.76484E+11,SNK,SNK-NUE,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,jlopez,jlopez,',
-  wrongParent:
-    '112,Leche Deslactosada 1L,1.66978E+11,BEB,LAC-LEC,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,dhernandez,dhernandez,',
-  noCategory:
-    '113,Toallas de Cocina 2 Rollos,4.51463E+11,,LIM-PAP,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,acastro,acastro,',
-  noSubcategory:
-    '114,Nachos Queso 200g,8.14893E+11,SNK,,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,mrivera,mrivera,',
-  impossibleDate:
-    '115,Pan Dulce Concha 4u,9.11718E+11,PAN,PAN-DUL,2026-02-30T10:00:00Z,2026-04-02T18:45:00Z,kmartinez,kmartinez,',
-  dayFirstDate:
-    '116,Croissant Mantequilla 2u,4.89638E+11,PAN,PAN-DUL,15/03/2026 10:00,2026-04-02T18:45:00Z,kmartinez,kmartinez,',
-  datesOutOfOrder:
-    '117,Bebida Energizante Mango 250ml,8.71332E+11,BEB,BEB-ENE,2026-06-20T10:00:00Z,2026-01-05T09:00:00Z,dhernandez,acastro,',
-  unquotedComma:
-    '118,Cereal Maíz Azucarado 500g, Pack 2,9.30103E+11,SNK,SNK-GAL,2026-03-10T15:20:00Z,2026-04-02T18:45:00Z,jlopez,jlopez',
+/** Registros del archivo oficial data/productos.csv (sin modificar), por número de línea. */
+const records = parseCsv(
+  readFileSync(join(__dirname, '..', '..', '..', '..', 'data', 'productos.csv'), 'utf8'),
+);
+const line = (lineNumber: number): CsvRecord => {
+  const record = records.find((r) => r.lineNumber === lineNumber);
+  if (!record) throw new Error(`Línea ${lineNumber} inexistente en el CSV`);
+  return record;
 };
 
-const normalize = (line: string) => normalizeRow(parseCsv(line)[0]);
-const codes = (line: string) => normalize(line).issues.map((i) => i.code);
+const LINES = {
+  clean: 2, // Id 1
+  leadingZero: 24, // Id 102: 010433218194
+  elevenDigits: 32, // Id 103: 10433218194
+  scientific: 39, // Id 104: 4.24E+11
+  letterInUpc: 45, // Id 105: 32871O122691
+  badCheckDigit: 49, // Id 106: 600133890832
+  paddedUpc: 54, // Id 107: " 863794026546 "
+  lowercase: 62, // Id 108
+  quotedComma: 67, // Id 109
+  escapedQuotes: 72, // Id 110
+  noDescription: 76, // Id 111
+  wrongParent: 81, // Id 112
+  noCategory: 86, // Id 113
+  noSubcategory: 91, // Id 114
+  impossibleDate: 101, // Id 115
+  dayFirstDate: 106, // Id 116
+  datesOutOfOrder: 111, // Id 117
+  unquotedComma: 116, // Id 118
+};
+
+const normalize = (lineNumber: number) => normalizeRow(line(lineNumber));
+const codes = (lineNumber: number) => normalize(lineNumber).issues.map((i) => i.code);
 
 describe('isValidHeader', () => {
-  it('acepta el encabezado oficial con coma final', () => {
-    const header = parseCsv(
-      'Id,UpcDescription,UpcCode,CategoryCode,SubCategoryCode,DateAdded,UpdatedDate,AddedBy,ModifiedBy,',
-    )[0];
-    expect(isValidHeader(header.fields)).toBe(true);
+  it('acepta el encabezado oficial', () => {
+    expect(isValidHeader(records[0].fields)).toBe(true);
+  });
+
+  it('tolera una columna vacía final (archivos guardados con coma final)', () => {
+    expect(isValidHeader([...records[0].fields, ''])).toBe(true);
   });
 
   it('rechaza columnas faltantes o desordenadas', () => {
@@ -48,28 +52,50 @@ describe('isValidHeader', () => {
   });
 });
 
-describe('normalizeRow (anomalías reales del CSV)', () => {
-  it('fila válida: expande el UPC y lo marca como no verificable', () => {
-    const result = normalize(LINES.valid);
+describe('normalizeRow (anomalías reales del CSV original)', () => {
+  it('fila limpia: se importa sin incidencias', () => {
+    const result = normalize(LINES.clean);
 
     expect(result.sourceId).toBe('1');
+    expect(result.issues).toEqual([]);
     expect(result.normalized).toMatchObject({
-      upcCode: '795107000000',
-      upcPrecisionLoss: true,
+      upcCode: '795106933306',
+      upcPrecisionLoss: false,
       categoryCode: 'BEB',
       subCategoryCode: 'BEB-ENE',
       dateAdded: new Date('2025-11-26T17:03:38Z'),
       addedBy: 'dhernandez',
     });
-    expect(codes(LINES.valid)).toEqual([IssueCode.UPC_PRECISION_LOSS]);
   });
 
-  it('UPC de 11 dígitos: restituye el cero inicial con advertencia', () => {
-    expect(normalize(LINES.elevenDigits).normalized?.upcCode).toBe('010433218194');
-    expect(codes(LINES.elevenDigits)).toContain(IssueCode.UPC_LEADING_ZEROS_RESTORED);
+  it('conserva los ceros iniciales del UPC (Id 102)', () => {
+    expect(normalize(LINES.leadingZero).normalized?.upcCode).toBe('010433218194');
+    expect(codes(LINES.leadingZero)).toEqual([]);
   });
 
-  it('UPC con letra: se rechaza sin corregir y conserva el valor original', () => {
+  it('UPC de 11 dígitos: se rechaza sin completar dígitos (Id 103)', () => {
+    const result = normalize(LINES.elevenDigits);
+    expect(result.normalized).toBeNull();
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({
+        code: IssueCode.UPC_INVALID_FORMAT,
+        severity: 'error',
+        originalValue: '10433218194',
+      }),
+    );
+  });
+
+  it('notación científica: se expande y se marca como no verificable (Id 104)', () => {
+    const result = normalize(LINES.scientific);
+    expect(result.normalized).toMatchObject({ upcCode: '424000000000', upcPrecisionLoss: true });
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({ code: IssueCode.UPC_PRECISION_LOSS, originalValue: '4.24E+11' }),
+    );
+    // La pérdida de precisión ya invalida el código: no se agrega la advertencia de dígito verificador.
+    expect(codes(LINES.scientific)).not.toContain(IssueCode.UPC_CHECK_DIGIT_INVALID);
+  });
+
+  it('UPC con letra: se rechaza sin corregir y conserva el valor original (Id 105)', () => {
     const result = normalize(LINES.letterInUpc);
     expect(result.normalized).toBeNull();
     expect(result.issues).toContainEqual(
@@ -80,50 +106,78 @@ describe('normalizeRow (anomalías reales del CSV)', () => {
     );
   });
 
-  it('códigos en minúsculas: se normalizan con advertencia', () => {
+  it('dígito verificador inválido: se importa con advertencia, sin corregir (Id 106)', () => {
+    const result = normalize(LINES.badCheckDigit);
+    expect(result.normalized?.upcCode).toBe('600133890832');
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({ code: IssueCode.UPC_CHECK_DIGIT_INVALID, severity: 'warning' }),
+    );
+  });
+
+  it('UPC con espacios: se recortan y se registra la transformación (Id 107)', () => {
+    const result = normalize(LINES.paddedUpc);
+    expect(result.normalized?.upcCode).toBe('863794026546');
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({
+        code: IssueCode.WHITESPACE_TRIMMED,
+        severity: 'info',
+        originalValue: ' 863794026546 ',
+      }),
+    );
+  });
+
+  it('códigos en minúsculas: se normalizan con advertencia (Id 108)', () => {
     const result = normalize(LINES.lowercase);
     expect(result.normalized).toMatchObject({ categoryCode: 'LAC', subCategoryCode: 'LAC-YOG' });
     expect(codes(LINES.lowercase)).toContain(IssueCode.CODE_CASE_NORMALIZED);
   });
 
-  it('coma entre comillas: es válida y no requiere reparación', () => {
+  it('comas y comillas escapadas entre comillas son válidas (Id 109, 110)', () => {
     expect(normalize(LINES.quotedComma).normalized?.upcDescription).toBe(
       'Galletas de Avena, Pasas y Miel 300g',
     );
-    expect(codes(LINES.quotedComma)).not.toContain(IssueCode.ROW_STRUCTURE_REPAIRED);
+    expect(normalize(LINES.escapedQuotes).normalized?.upcDescription).toBe(
+      'Agua "Premium" Alcalina 600ml',
+    );
+    expect(codes(LINES.quotedComma)).toEqual([]);
   });
 
-  it('descripción vacía: se importa como null con advertencia', () => {
+  it('descripción vacía: se importa como null con advertencia (Id 111)', () => {
     expect(normalize(LINES.noDescription).normalized?.upcDescription).toBeNull();
     expect(codes(LINES.noDescription)).toContain(IssueCode.DESCRIPTION_MISSING);
   });
 
   it.each([
-    ['SubCategoría de otra Categoría', LINES.wrongParent, IssueCode.SUBCATEGORY_CATEGORY_MISMATCH],
-    ['Categoría vacía (no se infiere)', LINES.noCategory, IssueCode.CATEGORY_REQUIRED],
-    ['SubCategoría vacía', LINES.noSubcategory, IssueCode.SUBCATEGORY_REQUIRED],
-    ['fecha imposible', LINES.impossibleDate, IssueCode.DATE_INVALID],
-    ['modificación anterior al alta', LINES.datesOutOfOrder, IssueCode.DATES_OUT_OF_ORDER],
-  ])('rechaza: %s', (_case, line, expectedCode) => {
-    const result = normalize(line);
+    [
+      'SubCategoría de otra Categoría (Id 112)',
+      LINES.wrongParent,
+      IssueCode.SUBCATEGORY_CATEGORY_MISMATCH,
+    ],
+    ['Categoría vacía, no se infiere (Id 113)', LINES.noCategory, IssueCode.CATEGORY_REQUIRED],
+    ['SubCategoría vacía (Id 114)', LINES.noSubcategory, IssueCode.SUBCATEGORY_REQUIRED],
+    ['fecha imposible (Id 115)', LINES.impossibleDate, IssueCode.DATE_INVALID],
+    ['modificación anterior al alta (Id 117)', LINES.datesOutOfOrder, IssueCode.DATES_OUT_OF_ORDER],
+  ])('rechaza: %s', (_case, lineNumber, expectedCode) => {
+    const result = normalize(lineNumber);
     expect(result.normalized).toBeNull();
     expect(result.issues).toContainEqual(
       expect.objectContaining({ code: expectedCode, severity: 'error' }),
     );
   });
 
-  it('fecha dd/MM/yyyy no ambigua: se convierte a UTC con advertencia', () => {
+  it('fecha dd/MM/yyyy no ambigua: se convierte a UTC con advertencia (Id 116)', () => {
     expect(normalize(LINES.dayFirstDate).normalized?.dateAdded).toEqual(
       new Date('2026-03-15T10:00:00Z'),
     );
     expect(codes(LINES.dayFirstDate)).toContain(IssueCode.DATE_FORMAT_NORMALIZED);
   });
 
-  it('coma sin comillas: repara la estructura sin alterar los caracteres', () => {
+  it('coma sin comillas: repara la estructura sin alterar los caracteres (Id 118)', () => {
     const result = normalize(LINES.unquotedComma);
+    expect(line(LINES.unquotedComma).fields).toHaveLength(10);
     expect(result.normalized).toMatchObject({
       upcDescription: 'Cereal Maíz Azucarado 500g, Pack 2',
-      upcCode: '930103000000',
+      upcCode: '930103105183',
       categoryCode: 'SNK',
       subCategoryCode: 'SNK-GAL',
     });
@@ -131,10 +185,9 @@ describe('normalizeRow (anomalías reales del CSV)', () => {
   });
 
   it('rechaza columnas extra cuando la reparación no es inequívoca', () => {
-    const result = normalize('1,a,b,c,BEB,BEB-ENE,2025-01-01T00:00:00Z,2025-01-01T00:00:00Z,x,y');
+    const [record] = parseCsv('1,a,b,c,BEB,BEB-ENE,2025-01-01T00:00:00Z,2025-01-01T00:00:00Z,x,y');
+    const result = normalizeRow(record);
     expect(result.normalized).toBeNull();
-    expect(codes('1,a,b,c,BEB,BEB-ENE,2025-01-01T00:00:00Z,2025-01-01T00:00:00Z,x,y')).toContain(
-      IssueCode.COLUMN_COUNT_MISMATCH,
-    );
+    expect(result.issues.map((i) => i.code)).toContain(IssueCode.COLUMN_COUNT_MISMATCH);
   });
 });

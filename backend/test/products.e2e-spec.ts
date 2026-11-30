@@ -79,8 +79,8 @@ describe('Catálogo y CRUD de productos (e2e)', () => {
       expect(res.headers['x-total-count']).toBe('111');
       expect(items[0]).toEqual({
         id: 1,
-        upcCode: '795107000000',
-        upcPrecisionLoss: true,
+        upcCode: '795106933306',
+        upcPrecisionLoss: false,
         upcDescription: 'Bebida Energizante Sin Azúcar 473ml Pack 6',
         categoryCode: 'BEB',
         subCategoryCode: 'BEB-ENE',
@@ -126,7 +126,7 @@ describe('Catálogo y CRUD de productos (e2e)', () => {
 
     it('devuelve el detalle de un producto', async () => {
       const res = await asManager(http().get('/products/1')).expect(200);
-      expect((res.body as ProductDto).upcCode).toBe('795107000000');
+      expect((res.body as ProductDto).upcCode).toBe('795106933306');
     });
 
     it.each([
@@ -274,7 +274,7 @@ describe('Catálogo y CRUD de productos (e2e)', () => {
       await asAdmin(
         http()
           .put(`/products/${createdId}`)
-          .send({ ...VALID, upcCode: '795107000000' }),
+          .send({ ...VALID, upcCode: '795106933306' }),
       ).expect(409);
       await asAdmin(
         http()
@@ -296,19 +296,26 @@ describe('Catálogo y CRUD de productos (e2e)', () => {
 
   describe('Integridad del UPC importado', () => {
     it('conserva la marca de pérdida de precisión si el UPC no cambia y la retira al corregirlo', async () => {
-      const keep = await asAdmin(
-        http()
-          .put('/products/1')
-          .send({ upcCode: '795107000000', categoryCode: 'BEB', subCategoryCode: 'BEB-ENE' }),
-      ).expect(200);
+      // Único producto del CSV original con UPC en notación científica (Id 104: 4.24E+11).
+      const found = await asAdmin(http().get('/products?upcCode=424000000000')).expect(200);
+      const [imported] = found.body as ProductDto[];
+      expect(imported.upcPrecisionLoss).toBe(true);
+      const input = {
+        upcCode: imported.upcCode,
+        upcDescription: 'Queso Crema 200g (revisado)',
+        categoryCode: imported.categoryCode,
+        subCategoryCode: imported.subCategoryCode,
+      };
+
+      const keep = await asAdmin(http().put(`/products/${imported.id}`).send(input)).expect(200);
       expect((keep.body as ProductDto).upcPrecisionLoss).toBe(true);
       expect((keep.body as ProductDto).modifiedBy).toBe(ADMIN.username);
-      expect((keep.body as ProductDto).dateAdded).toBe('2025-11-26T17:03:38Z');
+      expect((keep.body as ProductDto).dateAdded).toBe(imported.dateAdded);
 
       const fixed = await asAdmin(
         http()
-          .put('/products/1')
-          .send({ upcCode: '795107123456', categoryCode: 'BEB', subCategoryCode: 'BEB-ENE' }),
+          .put(`/products/${imported.id}`)
+          .send({ ...input, upcCode: '424000000017' }),
       ).expect(200);
       expect((fixed.body as ProductDto).upcPrecisionLoss).toBe(false);
     });

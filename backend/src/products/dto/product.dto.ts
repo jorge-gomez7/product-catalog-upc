@@ -2,7 +2,7 @@
 export class ProductDto {
   /** @example 1 */
   id!: number;
-  /** @example 795107000000 */
+  /** @example 795106933306 */
   upcCode!: string;
   /**
    * true si el UPC proviene de notación científica en el CSV original: sus

@@ -1,14 +1,15 @@
 /**
  * Normalización del UPC proveniente del CSV.
  *
- * Solo se corrigen alteraciones de FORMATO introducidas por hojas de cálculo:
- * - Notación científica (`7.95107E+11`): se expande con aritmética de texto (sin
+ * Solo se interpretan representaciones de FORMATO con un único resultado posible:
+ * - Espacios alrededor del valor: se eliminan (los dígitos no cambian).
+ * - Notación científica (`4.24E+11`): se expande con aritmética de texto (sin
  *   punto flotante). Si la mantisa tiene menos de 12 dígitos significativos, los
  *   dígitos finales son desconocidos y el resultado se marca como pérdida de
  *   precisión: NO es un identificador original verificado.
- * - Ceros iniciales perdidos (11 dígitos): se restituye un único cero inicial.
  *
- * Cualquier otro caso (letras, longitudes distintas) se rechaza sin corregir.
+ * No se completan dígitos faltantes (p. ej. un código de 11 dígitos): no hay
+ * evidencia de cuál es el dígito perdido. Cualquier otro caso se rechaza.
  */
 export const UPC_LENGTH = 12;
 
@@ -18,10 +19,10 @@ export type UpcNormalization =
       value: string;
       precisionLoss: boolean;
       fromScientificNotation: boolean;
-      leadingZerosRestored: boolean;
+      whitespaceTrimmed: boolean;
       significantDigits: number;
     }
-  | { ok: false; reason: 'empty' | 'invalid-format' };
+  | { ok: false; reason: 'empty' | 'invalid-length' | 'invalid-format'; digits?: number };
 
 const PLAIN_DIGITS = /^\d+$/;
 const SCIENTIFIC = /^(\d)(?:\.(\d+))?E\+?(\d{1,2})$/i;
@@ -50,25 +51,28 @@ export function normalizeUpc(input: string): UpcNormalization {
     return { ok: false, reason: 'invalid-format' };
   }
 
-  let leadingZerosRestored = false;
-  if (digits.length === UPC_LENGTH - 1) {
-    digits = `0${digits}`;
-    leadingZerosRestored = true;
+  if (digits.length !== UPC_LENGTH) {
+    return { ok: false, reason: 'invalid-length', digits: digits.length };
   }
-
-  if (digits.length !== UPC_LENGTH) return { ok: false, reason: 'invalid-format' };
-
-  // Con notación científica, los dígitos rellenados con cero no provienen del
-  // dato original salvo que la mantisa ya contenga los 12 dígitos.
-  const precisionLoss =
-    fromScientificNotation && significantDigits + (leadingZerosRestored ? 1 : 0) < UPC_LENGTH;
 
   return {
     ok: true,
     value: digits,
-    precisionLoss,
+    precisionLoss: fromScientificNotation && significantDigits < UPC_LENGTH,
     fromScientificNotation,
-    leadingZerosRestored,
+    whitespaceTrimmed: value !== input,
     significantDigits,
   };
+}
+
+/**
+ * Dígito verificador UPC-A (posiciones impares × 3 + pares × 1, módulo 10).
+ * Se usa solo para advertir: un dígito inválido indica un posible error de
+ * captura, pero no hay evidencia suficiente para corregirlo.
+ */
+export function hasValidUpcCheckDigit(upc: string): boolean {
+  if (!/^\d{12}$/.test(upc)) return false;
+  const digits = [...upc].map(Number);
+  const sum = digits.slice(0, 11).reduce((acc, d, i) => acc + d * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10 === digits[11];
 }
