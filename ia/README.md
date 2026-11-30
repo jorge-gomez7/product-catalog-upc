@@ -42,6 +42,7 @@ son responsabilidad del desarrollador.
 - [01 - Análisis y decisiones iniciales](prompts/01-analisis-decisiones-iniciales.md) (ChatGPT)
 - [02 - Análisis integral y planificación técnica](prompts/02-analisis-integral-y-planificacion.md) (Claude Code)
 - [03 - Aprobación del plan y bloques 0–2](prompts/03-aprobacion-y-bloques-0-2.md) (Claude Code)
+- [04 - Bloques 3–5: importación, autenticación y CRUD](prompts/04-bloques-3-5-backend.md) (Claude Code)
 
 ## Planes
 

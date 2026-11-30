@@ -53,9 +53,15 @@ product      id PK, upc_code CHAR(12) UNIQUE CHECK ^[0-9]{12}$,
              date_added/updated_date TIMESTAMPTZ(0) CHECK updated >= added,
              added_by/modified_by NOT BLANK
 app_user     id PK, username UNIQUE (minúsculas), password_hash, role ENUM, is_active
-import_row   UNIQUE(source_file, line_number), row_hash, source_id, raw_line, raw_data,
+import_batch id PK, content_sha256 UNIQUE, source_name, byte_size, triggered_by,
+             contadores (CHECK: total = importadas + advertencias + duplicadas + rechazadas)
+import_row   UNIQUE(batch_id, line_number), row_hash (índice), source_id, raw_line, raw_data,
              normalized_data, status ENUM, issues JSONB[], product_id FK (SET NULL)
 ```
+
+> **Revisión (bloque 3):** la identidad de un lote pasó de `(source_file, line_number)` a
+> `content_sha256`, porque distintos archivos pueden compartir nombre y número de línea
+> (pensando en la futura carga desde la interfaz). Migración `import_batch_identity`.
 
 - La Categoría del producto se deriva de su SubCategoría (3FN). La API valida que el par
   `categoryCode`/`subCategoryCode` sea coherente.
@@ -83,9 +89,25 @@ transformación, advertencia y rechazo.
 | Coma sin comillas que desplaza columnas | Reparación estructural, advertencia |
 | Descripción vacía | Importar con `null`, advertencia |
 
-Idempotencia por `(source_file, line_number)` + `row_hash`: una fila ya procesada no se
-reimporta, aunque el producto haya sido editado o eliminado. **Los conteos finales se
-validarán con la ejecución real de la importación.**
+Idempotencia en dos niveles: (1) el mismo contenido (SHA-256) nunca genera un lote nuevo;
+(2) una fila idéntica a otra ya importada en cualquier lote se marca `DUPLICATE`, por lo que
+los productos editados o eliminados no reaparecen.
+
+Supuesto adicional: una SubCategoría nueva solo se crea si su código empieza con el de su
+Categoría (`LAC-LEC` → `LAC`), convención presente en el 100 % de las filas válidas. Se usa
+para **rechazar**, nunca para inferir: la fila con Categoría vacía no se completa.
+
+### Resultados reales (lote 1, `data/productos.csv`)
+
+| Métrica | Análisis inicial | Ejecución real |
+|---|---|---|
+| Filas | 120 | 120 |
+| Productos importados | 111 | 111 (todas con advertencias) |
+| Rechazadas | 8 | 8 (Id 101, 103, 105, 112, 113, 114, 115, 117) |
+| Duplicadas | 1 | 1 (segunda aparición del Id 2) |
+| Categorías / SubCategorías | 5 / 17 | 5 / 17 |
+| UPC en notación científica | 116 | **117** — el análisis no detectó el de la fila 118 por el desplazamiento de columnas |
+| UPC con precisión comprometida | — | 110 productos (`upc_precision_loss = true`) |
 
 ## 5. Roles y permisos
 
@@ -113,10 +135,13 @@ el Front solo adapta la interfaz.
 
 Formato de error: `{ statusCode, error, code, message, details?, requestId, timestamp, path }`.
 
-**Paginación (evaluación solicitada):** `GET /products` sin parámetros devuelve el listado
-completo (criterio HU-02). Se propone paginación opcional con `limit`/`offset` y la cabecera
-`X-Total-Count`, manteniendo la respuesta como arreglo para no cambiar el contrato. Se
-decidirá al implementar el bloque 5.
+**Paginación (implementada en el bloque 5):** `GET /products` sin parámetros devuelve el
+listado completo (criterio HU-02). Con `limit` (1–100) y/o `offset` (0–1 000 000) devuelve
+una página; `limit` por defecto 50. La respuesta es siempre un arreglo y el total va en
+`X-Total-Count`. Filtro opcional `upcCode` para la verificación de duplicados del Front.
+
+Endpoints adicionales: `GET /auth/me` (usuario autenticado, para adaptar la interfaz) y
+`GET /auth/login` → 405 con indicación de usar POST (los parámetros no se leen).
 
 ## 7. Estrategia de pruebas
 
