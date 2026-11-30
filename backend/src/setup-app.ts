@@ -22,7 +22,7 @@ export function setupApp(app: INestApplication): void {
     origin: origins.length > 0 ? origins : false,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
     allowedHeaders: ['Authorization', 'Content-Type', REQUEST_ID_HEADER],
-    exposedHeaders: [REQUEST_ID_HEADER],
+    exposedHeaders: [REQUEST_ID_HEADER, 'X-Total-Count'],
     credentials: false,
     maxAge: 600,
   });
