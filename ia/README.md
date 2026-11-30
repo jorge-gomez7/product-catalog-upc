@@ -1,0 +1,49 @@
+# Registro de uso de inteligencia artificial
+
+## Objetivo
+
+Documentar de manera transparente el uso de herramientas de inteligencia
+artificial durante el análisis, diseño, implementación y validación
+de la solución.
+
+La IA se utiliza como herramienta de apoyo al desarrollo. Las decisiones
+arquitectónicas, la revisión del código y la aceptación de las propuestas
+son responsabilidad del desarrollador.
+
+## Herramientas
+
+| Herramienta | Propósito | Estado |
+|---|---|---|
+| ChatGPT | Análisis de requerimientos, arquitectura y seguridad | Utilizada |
+| Claude Code (Opus 5.5) | Análisis integral, planificación técnica, implementación y validación | Utilizada |
+| Cursor | Inspección, edición y revisión del código | Planificada |
+
+## Metodología
+
+1. Analizar los requerimientos funcionales.
+2. Identificar inconsistencias y riesgos técnicos.
+3. Evaluar alternativas de implementación.
+4. Definir y justificar las decisiones.
+5. Implementar incrementalmente.
+6. Revisar y validar el código generado.
+7. Registrar los resultados y realizar commits.
+
+## Criterios de aceptación de propuestas de IA
+
+- Cumplimiento de los requerimientos funcionales.
+- Seguridad e integridad de los datos.
+- Mantenibilidad y escalabilidad.
+- Separación de responsabilidades.
+- Complejidad proporcional al alcance del proyecto.
+- Capacidad de validar y defender la implementación.
+
+## Registro de interacciones
+
+- [01 - Análisis y decisiones iniciales](prompts/01-analisis-decisiones-iniciales.md) (ChatGPT)
+- [02 - Análisis integral y planificación técnica](prompts/02-analisis-integral-y-planificacion.md) (Claude Code)
+- [03 - Aprobación del plan y bloques 0–2](prompts/03-aprobacion-y-bloques-0-2.md) (Claude Code)
+
+## Planes
+
+- [01 - Plan de implementación](planes/01-plan-implementacion.md) (preliminar)
+- [02 - Plan técnico aprobado](planes/02-plan-tecnico-aprobado.md) (vigente: desviaciones, modelo, contratos, plan)
