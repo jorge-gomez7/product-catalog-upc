@@ -1,0 +1,10 @@
+# Normaliza finales de línea a LF en el repositorio.
+* text=auto eol=lf
+
+# El CSV es la fuente oficial del negocio: se conserva byte a byte (CRLF incluido),
+# de lo contrario cambiarían los hashes de trazabilidad de la importación.
+data/*.csv -text
+
+*.pdf binary
+*.png binary
+*.ico binary
