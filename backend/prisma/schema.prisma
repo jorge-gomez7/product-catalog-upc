@@ -82,21 +82,49 @@ model User {
   @@map("app_user")
 }
 
-/// Trazabilidad de la carga inicial: una fila por cada línea del CSV, con su
+/// Ejecución de importación. Su identidad es el SHA-256 del contenido del archivo,
+/// no su nombre: dos archivos distintos con el mismo nombre son lotes distintos y
+/// reimportar el mismo contenido no genera un lote nuevo (idempotencia).
+model ImportBatch {
+  id                   Int         @id @default(autoincrement())
+  /// Nombre informativo del origen (p. ej. nombre del archivo); no es identidad.
+  sourceName           String      @map("source_name") @db.VarChar(255)
+  contentSha256        String      @unique @map("content_sha256") @db.Char(64)
+  byteSize             Int         @map("byte_size")
+  /// Quién ejecutó la carga (p. ej. "cli" o el usuario administrador).
+  triggeredBy          String      @map("triggered_by") @db.VarChar(254)
+  totalRows            Int         @map("total_rows")
+  importedRows         Int         @map("imported_rows")
+  importedWithWarnings Int         @map("imported_with_warnings")
+  duplicateRows        Int         @map("duplicate_rows")
+  rejectedRows         Int         @map("rejected_rows")
+  precisionLossRows    Int         @map("precision_loss_rows")
+  categoriesCreated    Int         @map("categories_created")
+  subcategoriesCreated Int         @map("subcategories_created")
+  productsCreated      Int         @map("products_created")
+  startedAt            DateTime    @map("started_at") @db.Timestamptz(0)
+  finishedAt           DateTime    @map("finished_at") @db.Timestamptz(0)
+  rows                 ImportRow[]
+
+  @@map("import_batch")
+}
+
+/// Trazabilidad de la importación: una fila por cada registro del CSV, con su
 /// contenido original sin alterar, el resultado y las incidencias detectadas.
-/// La clave (source_file, line_number) hace idempotente la importación.
 model ImportRow {
   id             Int             @id @default(autoincrement())
-  sourceFile     String          @map("source_file") @db.VarChar(255)
+  batchId        Int             @map("batch_id")
+  batch          ImportBatch     @relation(fields: [batchId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  /// Número de línea física del registro en el archivo (1 = encabezado).
   lineNumber     Int             @map("line_number")
-  /// SHA-256 de la línea original; permite detectar cambios en el archivo.
+  /// SHA-256 del registro original; detecta filas repetidas entre lotes.
   rowHash        String          @map("row_hash") @db.Char(64)
   sourceId       String?         @map("source_id") @db.VarChar(50)
-  /// Línea original exacta del CSV.
+  /// Registro original exacto del CSV.
   rawLine        String          @map("raw_line")
-  /// Campos originales tal como se leyeron del CSV.
+  /// Campos originales tal como se leyeron del CSV (arreglo de textos).
   rawData        Json            @map("raw_data")
-  /// Valores normalizados (null si la fila fue rechazada antes de normalizar).
+  /// Valores normalizados (null si la fila fue rechazada o es duplicada).
   normalizedData Json?           @map("normalized_data")
   status         ImportRowStatus
   /// Transformaciones, advertencias y motivos de rechazo.
@@ -105,7 +133,8 @@ model ImportRow {
   product        Product?        @relation(fields: [productId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   processedAt    DateTime        @default(now()) @map("processed_at") @db.Timestamptz(0)
 
-  @@unique([sourceFile, lineNumber])
+  @@unique([batchId, lineNumber])
+  @@index([rowHash])
   @@index([status])
   @@index([productId])
   @@map("import_row")
