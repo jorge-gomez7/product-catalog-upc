@@ -43,6 +43,8 @@ son responsabilidad del desarrollador.
 - [02 - Análisis integral y planificación técnica](prompts/02-analisis-integral-y-planificacion.md) (Claude Code)
 - [03 - Aprobación del plan y bloques 0–2](prompts/03-aprobacion-y-bloques-0-2.md) (Claude Code)
 - [04 - Bloques 3–5: importación, autenticación y CRUD](prompts/04-bloques-3-5-backend.md) (Claude Code)
+- [05 - Bloque 6: frontend y reconsideración de CORS](prompts/05-bloque-6-frontend.md) (Claude Code)
+- [06 - Restauración del CSV original y reanálisis](prompts/06-csv-original-y-reanalisis.md) (Claude Code)
 
 ## Planes
 

@@ -4,6 +4,11 @@
 **Herramienta:** Claude Code (Opus 5.5)
 **Fase:** Implementación — infraestructura, seguridad base y modelo de datos
 
+> **Nota de corrección (posterior):** este registro se basó en una copia de `data/productos.csv`
+> alterada al abrirse con Excel (UPC en notación científica, ceros iniciales perdidos). Las
+> cifras sobre notación científica y precisión que aparecen aquí no aplican al archivo
+> original. Ver [06 - CSV original y reanálisis](06-csv-original-y-reanalisis.md).
+
 ## Prompt utilizado
 
 ```text

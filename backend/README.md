@@ -54,7 +54,10 @@ La identidad de cada lote es el SHA-256 de su contenido.
 ## Seguridad base
 
 - Validación de configuración al arrancar; `JWT_SECRET` ≥ 32 caracteres.
-- `helmet` (cabeceras de seguridad), CORS con allowlist (`CORS_ORIGINS`).
+- `helmet` (cabeceras de seguridad). CORS: cualquier origen por defecto (`CORS_ORIGINS=*`,
+  sin credenciales) o allowlist configurable.
+- `TRUST_PROXY` (por defecto `loopback`): la API usa `X-Forwarded-For` solo si proviene de un
+  proxy de confianza (el servidor de Next.js), para aplicar el rate limiting por cliente.
 - `ValidationPipe` global con `whitelist` + `forbidNonWhitelisted`.
 - Errores con formato uniforme; los 5xx no exponen detalles internos y devuelven un
   `requestId` (cabecera `X-Request-Id`) para correlacionar con el log del servidor.

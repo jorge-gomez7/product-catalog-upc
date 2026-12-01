@@ -3,8 +3,7 @@
 Aplicación full-stack para administrar un catálogo de productos identificados por código UPC:
 carga inicial desde CSV a PostgreSQL, API REST (NestJS) y Front (Next.js).
 
-> **Estado:** backend completo (carga inicial, autenticación, autorización y CRUD).
-> Pendiente: Front (Next.js). Este README se completará al cierre de la implementación.
+> **Estado:** backend y Front completos. Pendiente: extras (/health, Docker) y revisión final.
 
 ## Estructura del repositorio
 
@@ -15,7 +14,7 @@ extraerse a repositorios independientes sin cambios en su lógica.
 | Ruta | Contenido |
 |---|---|
 | `backend/` | API REST — NestJS 11, Prisma 7, PostgreSQL 16 |
-| `frontend/` | Front — Next.js (pendiente) |
+| `frontend/` | Front — Next.js 16 (App Router, patrón BFF) |
 | `data/productos.csv` | Fuente oficial para la carga inicial (se conserva sin modificaciones) |
 | `docker-compose.yml` | PostgreSQL 16 (y Adminer opcional) |
 | `ia/` | Registro del uso de inteligencia artificial |
@@ -49,6 +48,17 @@ npm run db:load            # carga inicial del CSV + usuarios de prueba
 npm run start:dev          # API en http://localhost:3000 — OpenAPI en http://localhost:3000/docs
 ```
 
+### 3. Front
+
+```bash
+cd frontend
+npm install
+npm run dev                # http://localhost:3001
+```
+
+El Front se comunica con la API solo desde su servidor (patrón BFF): el navegador nunca recibe
+el JWT, que se guarda en una cookie HttpOnly. No requiere configuración para desarrollo local.
+
 ## Carga inicial
 
 `npm run db:load` importa `data/productos.csv` y crea los usuarios de prueba. Imprime un
@@ -57,11 +67,19 @@ productos creados. Es **idempotente**: volver a ejecutarla no duplica informaci�
 
 - Las 120 filas quedan registradas en la tabla `import_row` con su texto original, los
   valores normalizados, su estado e incidencias (transformaciones, advertencias, rechazos).
-- Resultado con el archivo entregado: **111 productos**, 8 filas rechazadas, 1 duplicada,
-  5 categorías y 17 subcategorías.
-- 110 UPC venían en notación científica (`7.95107E+11`) con dígitos perdidos: se expanden a
-  12 dígitos y se marcan con `upcPrecisionLoss: true`, porque **no son identificadores
-  originales verificados**.
+- Resultado con el archivo entregado: **111 productos** (104 sin incidencias y 7 con
+  advertencias), 8 filas rechazadas, 1 duplicada, 5 categorías y 17 subcategorías.
+- Los UPC se almacenan exactamente como vienen (texto de 12 dígitos, con ceros iniciales).
+  Solo se corrigen problemas de formato inequívocos (espacios, mayúsculas, una coma sin
+  comillas, una fecha `dd/MM/yyyy` no ambigua); nunca se completan ni inventan datos.
+- El único UPC en notación científica del archivo (`4.24E+11`, Id 104) se expande y se marca
+  con `upcPrecisionLoss: true`: **no es un identificador original verificado**.
+- Un UPC con dígito verificador UPC-A inválido (Id 106) se importa con advertencia, sin
+  corregirlo; un UPC de 11 dígitos (Id 103) se rechaza en lugar de completarse.
+
+> El archivo `data/productos.csv` es el original del paquete de la prueba (SHA-256
+> `7166e20c…69fe49`). No debe abrirse ni guardarse con Excel: convierte los UPC a notación
+> científica y elimina los ceros iniciales.
 
 ## Credenciales de prueba
 
@@ -107,6 +125,12 @@ npm test                   # unitarias (Jest)
 npm run test:e2e           # e2e contra la base productos_upc_test (se crea automáticamente)
 ```
 
+## CORS
+
+La API acepta solicitudes desde cualquier origen (`CORS_ORIGINS=*`, requerimiento original),
+sin credenciales: la autenticación es por `Authorization: Bearer`, no por cookies. Para un
+despliegue restringido, `CORS_ORIGINS` admite una lista de orígenes.
+
 ## Configuración y secretos
 
 - No se versiona ningún archivo `.env`; solo plantillas `.env.example`.
@@ -117,7 +141,7 @@ npm run test:e2e           # e2e contra la base productos_upc_test (se crea auto
 ## Supuestos y decisiones
 
 Las desviaciones respecto a la especificación original (p. ej. login por `POST`, token con
-expiración de 1 hora, token en la cabecera `Authorization` también en las mutaciones,
+expiración de 1 hora, sesión en cookie HttpOnly en lugar de localStorage, token en la cabecera `Authorization` también en las mutaciones,
 `DELETE /products/:id`, contraseñas con hash, errores sin detalle interno), junto con su
 justificación y el objetivo funcional preservado, se documentan en
 [`ia/planes/02-plan-tecnico-aprobado.md`](ia/planes/02-plan-tecnico-aprobado.md).

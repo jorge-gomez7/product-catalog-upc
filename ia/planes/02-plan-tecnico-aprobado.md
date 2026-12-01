@@ -26,11 +26,17 @@ introduce una vulnerabilidad conocida.
 | D7 | 401 distingue "usuario no existe" / "contraseña incorrecta" | Enumeración de usuarios | Mensaje genérico, verificación en tiempo constante, rate limit | El usuario sabe que el acceso falló |
 | D8 | Contraseña legible desde la BD | Exposición masiva de credenciales | Hash Argon2id; soporte restablece, no consulta | Resolver olvidos de contraseña |
 | D9 | Error 500 con mensaje técnico completo | Filtración de stack, SQL, versiones | Mensaje genérico + `requestId`; detalle solo en log | Soporte identifica el error rápidamente |
-| D10 | CORS desde cualquier origen | Superficie de ataque innecesaria | Allowlist `CORS_ORIGINS` | El Front se conecta sin problemas |
+| D10 | CORS desde cualquier origen | — | **Reconsiderada (bloque 6): se cumple el requerimiento.** `CORS_ORIGINS=*` por defecto, `credentials: false`; allowlist opcional | El Front y otros clientes se conectan sin problemas |
 | D11 | Front envía `DateAdded`, `AddedBy`, `UpdatedDate`, `ModifiedBy` | Auditoría falsificable | El servidor los asigna (JWT + reloj); se muestran solo lectura | Auditoría visible y registrada |
 | D12 | UPC "como campo numérico" | Pérdida de ceros iniciales | `CHAR(12)` + `CHECK '^[0-9]{12}$'` + índice único | Búsqueda indexada y eficiente |
 | D13 | Incluir `.env` en el repositorio | Publicación de secretos | Solo `.env.example` + `npm run env:init` (secreto aleatorio local) | Levantar el proyecto con pasos mínimos |
 | D14 | `POST /load` sin token | Endpoint destructivo anónimo | Carga mediante comando CLI (opción permitida por el PDF) | Carga ejecutable con un comando documentado |
+
+> **Reconsideración de D10 (bloque 6).** El comodín es seguro en esta arquitectura: la API no
+> usa cookies ni credenciales del navegador (`credentials: false`), solo `Authorization:
+> Bearer`. Un sitio de terceros no puede leer ni reutilizar el token de nadie, por lo que CORS
+> abierto no amplía la superficie de ataque. Además, con el patrón BFF el navegador no llama a
+> la API. Se conserva la allowlist como opción para despliegues restringidos.
 
 ## 2. Contradicciones detectadas en el material
 
@@ -74,20 +80,28 @@ Criterio: solo se corrigen problemas de **formato** con un único resultado posi
 se altera **contenido semántico**. Se conservan los valores originales y se registra cada
 transformación, advertencia y rechazo.
 
-| Caso en el CSV | Acción prevista |
-|---|---|
-| UPC en notación científica | Expandir a 12 dígitos, `upc_precision_loss = true`, advertencia |
-| UPC numérico de 11 dígitos | Completar cero inicial, advertencia |
-| UPC con letras (`32871O122691`) | Rechazo |
-| Colisión de UPC con fila previa | Rechazo (`UPC_CONFLICT`) |
-| Fila duplicada exacta | `DUPLICATE` |
-| Id de origen repetido con otro producto | Importar con advertencia |
-| Códigos en minúsculas | Normalizar a mayúsculas, advertencia |
-| Categoría o SubCategoría vacía / jerarquía incoherente | Rechazo |
-| Fecha imposible / fecha de modificación anterior al alta | Rechazo |
-| Fecha `dd/MM/yyyy HH:mm` no ambigua | Convertir a ISO 8601 UTC, advertencia |
-| Coma sin comillas que desplaza columnas | Reparación estructural, advertencia |
-| Descripción vacía | Importar con `null`, advertencia |
+> **Revisión (CSV original).** El análisis inicial y los bloques 3–6 usaron por error una copia
+> de `data/productos.csv` abierta y guardada con Excel, que convirtió 116 UPC a notación
+> científica y eliminó ceros iniciales. Se restauró el archivo original del paquete (SHA-256
+> `7166e20c…69fe49`) y se revisaron las reglas. Ver [prompts/06](../prompts/06-csv-original-y-reanalisis.md).
+
+| Caso en el CSV original | Filas | Acción |
+|---|---|---|
+| UPC de 12 dígitos (incluidos ceros iniciales) | 115 | Se conserva exactamente |
+| UPC en notación científica (`4.24E+11`) | Id 104 | Expandir con aritmética de texto, `upc_precision_loss = true`, advertencia |
+| UPC con espacios alrededor | Id 107 | Recortar (los dígitos no cambian), incidencia informativa |
+| UPC de 11 dígitos | Id 103 | **Rechazo** (antes: completar el cero inicial; se eliminó por falta de evidencia) |
+| UPC con letras (`32871O122691`) | Id 105 | Rechazo |
+| Dígito verificador UPC-A inválido | Id 106 | Importar con advertencia, sin corregir (regla nueva) |
+| Colisión de UPC con fila previa | Id 101 | Rechazo (`UPC_CONFLICT`) |
+| Fila duplicada exacta | Id 2 | `DUPLICATE` |
+| Id de origen repetido con otro producto | Id 50 | Importar con advertencia |
+| Códigos en minúsculas | Id 108 | Normalizar a mayúsculas, advertencia |
+| Categoría o SubCategoría vacía / jerarquía incoherente | Id 112, 113, 114 | Rechazo |
+| Fecha imposible / modificación anterior al alta | Id 115, 117 | Rechazo |
+| Fecha `dd/MM/yyyy HH:mm` no ambigua | Id 116 | Convertir a ISO 8601 UTC, advertencia |
+| Coma sin comillas que desplaza columnas | Id 118 | Reparación estructural, advertencia |
+| Descripción vacía | Id 111 | Importar con `null`, advertencia |
 
 Idempotencia en dos niveles: (1) el mismo contenido (SHA-256) nunca genera un lote nuevo;
 (2) una fila idéntica a otra ya importada en cualquier lote se marca `DUPLICATE`, por lo que
@@ -97,17 +111,18 @@ Supuesto adicional: una SubCategoría nueva solo se crea si su código empieza c
 Categoría (`LAC-LEC` → `LAC`), convención presente en el 100 % de las filas válidas. Se usa
 para **rechazar**, nunca para inferir: la fila con Categoría vacía no se completa.
 
-### Resultados reales (lote 1, `data/productos.csv`)
+### Resultados reales (lote 1, `data/productos.csv` original)
 
-| Métrica | Análisis inicial | Ejecución real |
+| Métrica | Con el CSV alterado por Excel (descartado) | Con el CSV original |
 |---|---|---|
 | Filas | 120 | 120 |
-| Productos importados | 111 | 111 (todas con advertencias) |
-| Rechazadas | 8 | 8 (Id 101, 103, 105, 112, 113, 114, 115, 117) |
-| Duplicadas | 1 | 1 (segunda aparición del Id 2) |
+| Importadas sin incidencias | 0 | **104** |
+| Importadas con advertencias | 111 | **7** (Id 104, 106, 108, 111, 50 bis, 116, 118) |
+| Rechazadas | 8 | **8** (Id 101, 103, 105, 112, 113, 114, 115, 117) |
+| Duplicadas | 1 | **1** (segunda aparición del Id 2) |
 | Categorías / SubCategorías | 5 / 17 | 5 / 17 |
-| UPC en notación científica | 116 | **117** — el análisis no detectó el de la fila 118 por el desplazamiento de columnas |
-| UPC con precisión comprometida | — | 110 productos (`upc_precision_loss = true`) |
+| UPC con precisión comprometida | 110 | **1** (Id 104) |
+| UPC almacenados idénticos al archivo | — | 110 de 111 (el restante es el Id 104) |
 
 ## 5. Roles y permisos
 
