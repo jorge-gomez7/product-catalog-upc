@@ -114,8 +114,31 @@ curl http://localhost:3000/products -H "Authorization: Bearer <accessToken>"
 | DELETE | `/products/:id` | admin |
 | GET | `/categories` | admin, manager |
 | GET | `/categories/:categoryCode/subcategories` | admin, manager |
+| POST | `/catalog-imports/preview` (multipart, campo `file`) | admin |
+| POST | `/catalog-imports` (multipart, `file` + `expectedSha256`) | admin |
 
 Documentación interactiva completa (contratos y errores) en `/docs`.
+
+## Importación de CSV desde la interfaz (valor agregado)
+
+Funcionalidad adicional, **no exigida por la prueba**: los administradores pueden importar
+productos desde **Importar CSV** en la barra lateral, en tres pasos.
+
+1. **Seleccionar archivo:** arrastrar y soltar o elegir un `.csv` (máximo 2 MB), con una
+   plantilla descargable de datos ficticios.
+2. **Previsualización:** resultado real por fila (válido, con advertencias, duplicado,
+   rechazado) con filtros. **No modifica la base de datos.**
+3. **Resultado definitivo:** productos importados, omitidos, rechazados y lote creado.
+
+Reutiliza el mismo `CatalogImportService` que `npm run db:load`, por lo que aplica las
+mismas reglas, la misma trazabilidad (`import_batch`, `import_row`) y la misma idempotencia:
+
+- La confirmación reenvía el archivo con el SHA-256 de la previsualización. Si el contenido
+  no coincide, se rechaza (409); si coincide, se revalida todo dentro de una transacción.
+- Un archivo con el mismo contenido nunca se importa dos veces, aunque cambie el nombre.
+- Los productos existentes no se sobrescriben ni se eliminan; los conflictos se rechazan
+  por fila y se informan.
+- El archivo solo se procesa en memoria: no se guardan archivos temporales.
 
 ## Pruebas
 

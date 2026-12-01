@@ -37,11 +37,26 @@ test/                    pruebas e2e y utilidades (BD productos_upc_test)
 
 ## Importación reutilizable
 
-`CatalogImportService.importCatalog({ sourceName, content, triggeredBy })` recibe el
-contenido como `Buffer` y no depende del sistema de archivos ni de la consola. La CLI
-(`src/cli/load-catalog.ts`) es solo un adaptador; un futuro endpoint de carga para
-administradores reutilizaría el mismo servicio y traduciría `CatalogImportError` a 400.
-La identidad de cada lote es el SHA-256 de su contenido.
+`CatalogImportService` recibe el contenido como `Buffer` y no depende del sistema de
+archivos ni de la consola. Tiene dos adaptadores de entrada que comparten toda la lógica:
+
+- **CLI** (`src/cli/load-catalog.ts`): `npm run db:load`.
+- **HTTP** (`CatalogImportController`, solo administradores; valor agregado):
+  - `POST /catalog-imports/preview`: `previewCatalog()` ejecuta la misma validación en
+    modo simulación, con lecturas `REPEATABLE READ` y sin escrituras.
+  - `POST /catalog-imports`: `importCatalog()` exige que el SHA-256 del archivo coincida con
+    `expectedSha256` (si no, 409 `PREVIEW_MISMATCH`) y revalida todo en una transacción
+    con advisory lock.
+
+Límites de la carga HTTP:
+- Hasta 2 MB, procesado en memoria con multer (sin archivos temporales).
+- Validación por contenido (UTF-8, sin bytes nulos, encabezado exacto), no por extensión
+  ni tipo MIME.
+- `CatalogImportError` se traduce a 400 o 413, y un conflicto concurrente de unicidad a
+  409 `CATALOG_CONFLICT`.
+
+La identidad de cada lote es el SHA-256 de su contenido, y `triggered_by` registra al
+administrador que lo ejecutó (o `cli:db:load`).
 
 ## Autenticación y autorización
 

@@ -54,6 +54,7 @@ src/
     session-actions.ts         cierre de sesión
     (app)/                     rutas autenticadas (layout con cabecera)
       products/                listado, detalle, alta, edición y Server Actions
+      products/import/         importación CSV en tres pasos (solo admin; valor agregado)
     error.tsx, not-found.tsx   estados de error
   lib/
     server/                    solo servidor: config, cliente API, sesión, DAL, catálogo
@@ -65,8 +66,14 @@ src/
     layout/                    armazón (barra lateral, cabecera, menú de usuario), encabezado
                                de página con breadcrumbs, notificaciones
     products/                  indicadores, tabla, formulario, paginación, búsqueda, auditoría,
-                               código de barras UPC-A, copiar UPC, estados vacíos
+                               código de barras UPC-A, copiar UPC, estados vacíos,
+                               asistente de importación CSV
 ```
+
+La importación CSV conserva el archivo solo en la memoria del navegador entre la
+previsualización y la confirmación. Las Server Actions verifican el rol y el tamaño antes
+de reenviarlo a la API. `serverActions.bodySizeLimit` es de 3 MB para admitir el límite de
+2 MB más el overhead de multipart.
 
 ## Accesibilidad
 
