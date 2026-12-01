@@ -1,53 +1,95 @@
 /* ==========================================================================
-   Tokens de diseño — identidad institucional neutra (azul marino, blancos, grises)
+   Sistema de diseño — Catálogo UPC
+   Identidad inspirada en los azules de la bandera de El Salvador:
+   azul marino institucional, azul cobalto principal y blancos limpios.
+   Todos los componentes consumen estos tokens; no se usan colores sueltos.
    ========================================================================== */
 :root {
-  --navy-950: #071426;
-  --navy-900: #0b1f3a;
-  --navy-800: #112a4e;
-  --navy-700: #1a3a68;
-  --navy-600: #24508a;
-  --navy-200: #c3d0e3;
-  --navy-100: #e5ebf4;
-  --navy-50: #f1f4f9;
+  /* Marca */
+  --navy-950: #0a1a3f;
+  --navy-900: #0f2454; /* Azul marino */
+  --navy-800: #16306a;
+  --navy-700: #1d3d80;
+  --blue-800: #003a8c;
+  --blue-700: #0047ab; /* Azul principal */
+  --blue-600: #2563eb; /* Azul activo */
+  --blue-500: #3b82f6;
+  --blue-300: #93b8f5;
+  --blue-200: #c4d7f8;
+  --blue-100: #e3ecfc;
+  --blue-50: #f0f5fe;
+  --sky-400: #5cc8f0; /* Acento sobre fondos oscuros */
 
-  --gray-900: #141b26;
-  --gray-800: #263140;
-  --gray-700: #3b4757;
-  --gray-600: #556170;
-  --gray-500: #6c7787;
-  --gray-400: #9aa4b2;
-  --gray-300: #c8d0da;
-  --gray-200: #dfe4ea;
-  --gray-100: #eef1f5;
-  --gray-50: #f6f8fa;
+  /* Neutros (gris azulado) */
+  --gray-950: #0b1220;
+  --gray-900: #111a2b;
+  --gray-800: #1f2a3d;
+  --gray-700: #364257;
+  --gray-600: #526077;
+  --gray-500: #6b788e;
+  --gray-400: #98a3b5;
+  --gray-300: #cdd4df;
+  --gray-200: #e2e7ee;
+  --gray-150: #ebeff4;
+  --gray-100: #f0f3f7;
+  --gray-50: #f5f7fa; /* Fondo general */
   --white: #ffffff;
 
-  --danger-700: #a3201d;
-  --danger-600: #c0302b;
-  --danger-50: #fdf1f0;
-  --danger-200: #f2c4c1;
-  --warning-800: #6f4500;
-  --warning-600: #a86a00;
-  --warning-50: #fff8e8;
-  --warning-200: #f1d38f;
-  --success-700: #116a3e;
-  --success-50: #edf7f1;
-  --success-200: #b9dfc8;
+  /* Semánticos */
+  --success-700: #0f6b43;
+  --success-600: #15803d;
+  --success-100: #d5f2e2;
+  --success-50: #ecfaf2;
+  --warning-800: #7a4300;
+  --warning-600: #b45309;
+  --warning-500: #d97706;
+  --warning-100: #fdecc8;
+  --warning-50: #fff8eb;
+  --danger-700: #b42318;
+  --danger-600: #d92d20;
+  --danger-100: #fde3e1;
+  --danger-50: #fef3f2;
 
-  --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  /* Alias semánticos */
+  --bg: var(--gray-50);
+  --surface: var(--white);
+  --border: var(--gray-200);
+  --border-strong: var(--gray-300);
+  --text: var(--gray-900);
+  --text-muted: var(--gray-600);
+  --text-subtle: var(--gray-500);
+  --heading: var(--navy-950);
+  --primary: var(--blue-700);
+  --primary-hover: var(--blue-800);
+  --active: var(--blue-600);
 
-  --radius-sm: 4px;
-  --radius: 6px;
-  --radius-lg: 10px;
-  --shadow-sm: 0 1px 2px rgba(11, 31, 58, 0.06);
-  --shadow: 0 1px 2px rgba(11, 31, 58, 0.05), 0 4px 14px rgba(11, 31, 58, 0.06);
-  --shadow-lg: 0 18px 48px rgba(7, 20, 38, 0.22);
-  --focus-ring: 0 0 0 3px rgba(36, 80, 138, 0.32);
+  /* Tipografía */
+  --font-sans: var(--font-geist-sans), "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 
-  --content-width: 1200px;
+  /* Forma y profundidad */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-xs: 0 1px 2px rgba(15, 36, 84, 0.05);
+  --shadow-sm: 0 1px 2px rgba(15, 36, 84, 0.04), 0 1px 3px rgba(15, 36, 84, 0.06);
+  --shadow: 0 2px 4px rgba(15, 36, 84, 0.04), 0 8px 20px rgba(15, 36, 84, 0.07);
+  --shadow-lg: 0 12px 24px rgba(10, 26, 63, 0.12), 0 32px 64px rgba(10, 26, 63, 0.18);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.28);
+  --focus-ring-danger: 0 0 0 3px rgba(217, 45, 32, 0.22);
+
+  /* Movimiento */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+
+  /* Layout */
+  --sidebar-width: 232px;
+  --sidebar-collapsed: 68px;
   --header-height: 60px;
+  --content-width: 1360px;
 }
 
 /* ==========================================================================
@@ -61,17 +103,20 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--gray-50);
-  color: var(--gray-900);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -82,12 +127,13 @@ p {
 }
 
 a {
-  color: var(--navy-600);
+  color: var(--primary);
   text-decoration: none;
 }
 
 a:hover {
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 button,
@@ -99,8 +145,13 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--navy-600);
+  outline: 2px solid var(--active);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--blue-200);
+  color: var(--navy-950);
 }
 
 .visually-hidden {
@@ -118,7 +169,6 @@ textarea {
 .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
 }
 
 .skip-link {
@@ -143,6 +193,7 @@ textarea {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

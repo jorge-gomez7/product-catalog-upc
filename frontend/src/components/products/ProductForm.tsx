@@ -21,8 +21,8 @@ import type {
 } from "@/lib/types";
 import { Button, LinkButton } from "../ui/Button";
 import { Alert } from "../ui/feedback";
-import { controlClass, describedBy, Field } from "../ui/Field";
-import { Panel } from "../ui/Panel";
+import { controlClass, ControlIcon, describedBy, Field } from "../ui/Field";
+import { Icon } from "../ui/Icon";
 import styles from "./form.module.css";
 
 type FormAction = (state: ProductFormState, formData: FormData) => Promise<ProductFormState>;
@@ -117,6 +117,7 @@ export function ProductForm({
   const upcUnchanged = isEdit && values.upcCode.trim() === product.upcCode;
   const descriptionLength = values.upcDescription.length;
 
+
   return (
     <form onSubmit={handleSubmit} noValidate className={styles.form}>
       {state.status === "error" && state.message && (
@@ -125,163 +126,195 @@ export function ProductForm({
         </Alert>
       )}
 
-      <Panel title="Identificación" subtitle="Código UPC y descripción del producto">
-        <div className={styles.fields}>
-          {isEdit && product.upcPrecisionLoss && (
-            <Alert tone={upcUnchanged ? "warning" : "info"}>
-              {upcUnchanged
-                ? "Este UPC proviene de notación científica y sus últimos dígitos no son verificables. La advertencia se conserva mientras no se corrija el código."
-                : "Al guardar, el nuevo código reemplazará al no verificable y la advertencia se retirará."}
-            </Alert>
-          )}
-
-          <Field
-            id="upcCode"
-            label="Código UPC"
-            required
-            hint="12 dígitos numéricos, incluidos los ceros iniciales."
-            error={upcError}
-          >
-            <input
-              id="upcCode"
-              name="upcCode"
-              className={`${controlClass} mono`}
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={12}
-              value={values.upcCode}
-              onChange={(e) => update("upcCode", e.target.value.replace(/\s/g, ""))}
-              onBlur={checkDuplicate}
-              aria-required="true"
-              {...describedBy("upcCode", upcError, true)}
-            />
-          </Field>
-          {duplicateOf && (
-            <p className={styles.inlineLink}>
-              <Link href={`/products/${duplicateOf}`}>Ver el producto que ya usa este código</Link>
+      <div className={styles.layout}>
+        <section className={styles.card} aria-labelledby="product-form-title">
+          <div className={styles.cardHeader}>
+            <h2 id="product-form-title" className={styles.cardTitle}>
+              Datos del producto
+            </h2>
+            <p className={styles.legend}>
+              Los campos marcados con <span aria-hidden="true">*</span>
+              <span className="visually-hidden">asterisco</span> son obligatorios.
             </p>
-          )}
+          </div>
 
-          <Field
-            id="upcDescription"
-            label="Descripción"
-            hint={`Opcional · ${descriptionLength}/${DESCRIPTION_MAX} caracteres`}
-            error={errors.upcDescription}
-          >
-            <textarea
-              id="upcDescription"
-              name="upcDescription"
-              className={controlClass}
-              rows={3}
-              maxLength={DESCRIPTION_MAX}
-              value={values.upcDescription}
-              onChange={(e) => update("upcDescription", e.target.value)}
-              {...describedBy("upcDescription", errors.upcDescription, true)}
-            />
-          </Field>
-        </div>
-      </Panel>
+          <div className={styles.cardBody}>
+            {isEdit && product.upcPrecisionLoss && (
+              <Alert tone={upcUnchanged ? "warning" : "info"}>
+                {upcUnchanged
+                  ? "Este UPC proviene de notación científica y sus últimos dígitos no son verificables. La advertencia se conserva mientras no se corrija el código."
+                  : "Al guardar, el nuevo código reemplazará al no verificable y la advertencia se retirará."}
+              </Alert>
+            )}
 
-      <Panel title="Clasificación" subtitle="La subcategoría debe pertenecer a la categoría elegida">
-        <div className={styles.twoColumns}>
-          <Field id="categoryCode" label="Categoría" required error={errors.categoryCode}>
-            <select
-              id="categoryCode"
-              name="categoryCode"
-              className={controlClass}
-              value={values.categoryCode}
-              onChange={(e) => changeCategory(e.target.value)}
-              aria-required="true"
-              {...describedBy("categoryCode", errors.categoryCode)}
-            >
-              <option value="">Seleccione una categoría</option>
-              {categories.map((category) => (
-                <option key={category.code} value={category.code}>
-                  {category.name ? `${category.code} — ${category.name}` : category.code}
-                </option>
-              ))}
-            </select>
-          </Field>
+            <fieldset className={styles.group}>
+              <legend className={styles.groupTitle}>Identificación</legend>
+              <div className={styles.idRow}>
+                <div className={styles.upcField}>
+                  <Field
+                    id="upcCode"
+                    label="Código UPC"
+                    required
+                    hint="12 dígitos, incluidos los ceros iniciales."
+                    error={upcError}
+                  >
+                    <div className={styles.upcInput}>
+                      <ControlIcon icon="barcode">
+                        <input
+                          id="upcCode"
+                          name="upcCode"
+                          className={`${controlClass} mono`}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          maxLength={12}
+                          placeholder="000000000000"
+                          value={values.upcCode}
+                          onChange={(e) => update("upcCode", e.target.value.replace(/\s/g, ""))}
+                          onBlur={checkDuplicate}
+                          aria-required="true"
+                          {...describedBy("upcCode", upcError, true)}
+                        />
+                      </ControlIcon>
+                      <span
+                        className={`${styles.counter} ${values.upcCode.length === 12 ? styles.counterOk : ""}`}
+                        aria-hidden="true"
+                      >
+                        {values.upcCode.length}/12
+                      </span>
+                    </div>
+                  </Field>
+                  {duplicateOf && (
+                    <p className={styles.inlineLink}>
+                      <Link href={`/products/${duplicateOf}`}>Ver el producto que ya usa este código →</Link>
+                    </p>
+                  )}
+                </div>
 
-          <Field
-            id="subCategoryCode"
-            label="Subcategoría"
-            required
-            hint={
-              loadingSubcategories
-                ? "Cargando subcategorías…"
-                : values.categoryCode
-                  ? undefined
-                  : "Seleccione primero una categoría."
-            }
-            error={errors.subCategoryCode}
-          >
-            <select
-              id="subCategoryCode"
-              name="subCategoryCode"
-              className={controlClass}
-              value={values.subCategoryCode}
-              onChange={(e) => update("subCategoryCode", e.target.value)}
-              disabled={!values.categoryCode || loadingSubcategories}
-              aria-required="true"
-              aria-busy={loadingSubcategories || undefined}
-              {...describedBy("subCategoryCode", errors.subCategoryCode, true)}
-            >
-              <option value="">Seleccione una subcategoría</option>
-              {subcategories.map((sub) => (
-                <option key={sub.code} value={sub.code}>
-                  {sub.name ? `${sub.code} — ${sub.name}` : sub.code}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-      </Panel>
+                <Field
+                  id="upcDescription"
+                  label="Descripción"
+                  optional
+                  hint={`${descriptionLength}/${DESCRIPTION_MAX} caracteres`}
+                  error={errors.upcDescription}
+                >
+                  <textarea
+                    id="upcDescription"
+                    name="upcDescription"
+                    className={`${controlClass} ${styles.textarea}`}
+                    rows={2}
+                    maxLength={DESCRIPTION_MAX}
+                    placeholder="Nombre comercial y presentación; por ejemplo, Leche Entera 1L"
+                    value={values.upcDescription}
+                    onChange={(e) => update("upcDescription", e.target.value)}
+                    {...describedBy("upcDescription", errors.upcDescription, true)}
+                  />
+                </Field>
+              </div>
+            </fieldset>
 
-      <Panel title="Auditoría" subtitle="Solo lectura · el sistema la registra automáticamente">
-        <div className={styles.twoColumns}>
-          <Field id="audit-added" label="Fecha de alta">
-            <input
-              id="audit-added"
-              className={controlClass}
-              readOnly
-              value={isEdit ? formatDateTime(product.dateAdded) : "Se asignará al guardar"}
-            />
-          </Field>
-          <Field id="audit-added-by" label="Registrado por">
-            <input
-              id="audit-added-by"
-              className={controlClass}
-              readOnly
-              value={isEdit ? product.addedBy : currentUsername}
-            />
-          </Field>
-          <Field id="audit-updated" label="Última modificación">
-            <input
-              id="audit-updated"
-              className={controlClass}
-              readOnly
-              value={isEdit ? formatDateTime(product.updatedDate) : "Se asignará al guardar"}
-            />
-          </Field>
-          <Field id="audit-updated-by" label="Modificado por">
-            <input
-              id="audit-updated-by"
-              className={controlClass}
-              readOnly
-              value={isEdit ? `${product.modifiedBy} → ${currentUsername} al guardar` : currentUsername}
-            />
-          </Field>
-        </div>
-      </Panel>
+            <fieldset className={styles.group}>
+              <legend className={styles.groupTitle}>Clasificación</legend>
+              <div className={styles.twoColumns}>
+                <Field id="categoryCode" label="Categoría" required error={errors.categoryCode}>
+                  <select
+                    id="categoryCode"
+                    name="categoryCode"
+                    className={controlClass}
+                    value={values.categoryCode}
+                    onChange={(e) => changeCategory(e.target.value)}
+                    aria-required="true"
+                    {...describedBy("categoryCode", errors.categoryCode)}
+                  >
+                    <option value="">Seleccione una categoría</option>
+                    {categories.map((category) => (
+                      <option key={category.code} value={category.code}>
+                        {category.name ? `${category.code} — ${category.name}` : category.code}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
 
-      <div className={styles.footer}>
-        <LinkButton href={cancelHref} variant="secondary">
-          Cancelar
-        </LinkButton>
-        <Button type="submit" variant="primary" loading={pending}>
-          {pending ? "Guardando…" : isEdit ? "Guardar cambios" : "Crear producto"}
-        </Button>
+                <Field
+                  id="subCategoryCode"
+                  label="Subcategoría"
+                  required
+                  hint={
+                    loadingSubcategories
+                      ? "Cargando subcategorías…"
+                      : values.categoryCode
+                        ? `Pertenece a ${values.categoryCode}`
+                        : "Seleccione primero una categoría."
+                  }
+                  error={errors.subCategoryCode}
+                >
+                  <select
+                    id="subCategoryCode"
+                    name="subCategoryCode"
+                    className={controlClass}
+                    value={values.subCategoryCode}
+                    onChange={(e) => update("subCategoryCode", e.target.value)}
+                    disabled={!values.categoryCode || loadingSubcategories}
+                    aria-required="true"
+                    aria-busy={loadingSubcategories || undefined}
+                    {...describedBy("subCategoryCode", errors.subCategoryCode, true)}
+                  >
+                    <option value="">Seleccione una subcategoría</option>
+                    {subcategories.map((sub) => (
+                      <option key={sub.code} value={sub.code}>
+                        {sub.name ? `${sub.code} — ${sub.name}` : sub.code}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+            </fieldset>
+          </div>
+
+          <div className={styles.footer}>
+            <LinkButton href={cancelHref} variant="secondary">
+              Cancelar
+            </LinkButton>
+            <Button type="submit" variant="primary" loading={pending}>
+              {!pending && <Icon name={isEdit ? "save" : "plus"} />}
+              {pending ? "Guardando…" : isEdit ? "Guardar cambios" : "Crear producto"}
+            </Button>
+          </div>
+        </section>
+
+        <aside className={styles.side} aria-labelledby="audit-title">
+          <h2 id="audit-title" className={styles.sideTitle}>
+            <Icon name="clock" size={15} />
+            Auditoría
+            <span className={styles.sideHint}>Solo lectura</span>
+          </h2>
+          <dl className={styles.audit}>
+            <div>
+              <dt>Fecha de alta</dt>
+              <dd>{isEdit ? formatDateTime(product.dateAdded) : <em>Se asignará al guardar</em>}</dd>
+            </div>
+            <div>
+              <dt>Registrado por</dt>
+              <dd>{isEdit ? product.addedBy : currentUsername}</dd>
+            </div>
+            <div>
+              <dt>Última modificación</dt>
+              <dd>{isEdit ? formatDateTime(product.updatedDate) : <em>Se asignará al guardar</em>}</dd>
+            </div>
+            <div>
+              <dt>Modificado por</dt>
+              <dd>
+                {isEdit ? (
+                  <>
+                    {product.modifiedBy}
+                    <span className={styles.auditNext}>Pasará a {currentUsername} al guardar</span>
+                  </>
+                ) : (
+                  currentUsername
+                )}
+              </dd>
+            </div>
+          </dl>
+        </aside>
       </div>
     </form>
   );

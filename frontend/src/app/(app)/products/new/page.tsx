@@ -8,14 +8,15 @@ import { createProductAction } from "../actions";
 
 export const metadata: Metadata = { title: "Nuevo producto" };
 
+const BREADCRUMBS = [{ label: "Catálogo", href: "/products" }, { label: "Nuevo producto" }];
+
 export default async function NewProductPage() {
   const user = await requireUser();
-  const back = { href: "/products", label: "Volver al listado" };
 
   if (!isAdmin(user)) {
     return (
       <>
-        <PageHeader back={back} title="Nuevo producto" />
+        <PageHeader breadcrumbs={BREADCRUMBS} title="Nuevo producto" />
         <Forbidden />
       </>
     );
@@ -26,10 +27,9 @@ export default async function NewProductPage() {
   return (
     <>
       <PageHeader
-        back={back}
-        eyebrow="Catálogo"
+        breadcrumbs={BREADCRUMBS}
         title="Nuevo producto"
-        description="Los campos marcados con * son obligatorios."
+        description="Registre un producto con su código UPC y su clasificación."
       />
       <ProductForm
         action={createProductAction}

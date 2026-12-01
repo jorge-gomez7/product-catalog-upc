@@ -49,7 +49,35 @@ export async function getSubcategories(categoryCode: string): Promise<Subcategor
   ).data;
 }
 
-const toPayload = (input: ProductInput) => ({
+export interface CatalogStats {
+  products: number;
+  categories: number;
+  subcategories: number;
+  unverifiable: number;
+}
+
+/**
+ * Indicadores del catálogo a partir de los endpoints existentes (sin cambios en
+ * la API): el listado completo aporta el total y los UPC no verificables, y la
+ * clasificación se cuenta consultando las subcategorías de cada categoría.
+ * Limitación: recorre el catálogo completo; para volúmenes grandes convendría
+ * un endpoint de agregados en la API.
+ */
+export async function getCatalogStats(): Promise<CatalogStats> {
+  const [{ data: products, headers }, categories] = await Promise.all([
+    authedRequest<Product[]>("/products"),
+    getCategories(),
+  ]);
+  const subcategoryLists = await Promise.all(categories.map((c) => getSubcategories(c.code)));
+  return {
+    products: Number(headers.get("X-Total-Count") ?? products.length),
+    categories: categories.length,
+    subcategories: subcategoryLists.reduce((sum, list) => sum + list.length, 0),
+    unverifiable: products.filter((p) => p.upcPrecisionLoss).length,
+  };
+}
+
+const toPayload =(input: ProductInput) => ({
   upcCode: input.upcCode,
   upcDescription: input.upcDescription || null,
   categoryCode: input.categoryCode,

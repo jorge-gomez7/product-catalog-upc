@@ -1,7 +1,7 @@
 import { Button, LinkButton } from "../ui/Button";
-import { controlClass } from "../ui/Field";
+import { controlClass, ControlIcon } from "../ui/Field";
 import { Icon } from "../ui/Icon";
-import styles from "./products.module.css";
+import styles from "./catalog.module.css";
 
 /**
  * Búsqueda por UPC exacto mediante un formulario GET: funciona sin JavaScript
@@ -14,38 +14,42 @@ export function UpcSearch({ value, error }: { value?: string; error?: string }) 
         Buscar por código UPC
       </label>
       <div className={styles.searchRow}>
-        <div className={styles.searchInputWrap}>
-          <Icon name="search" />
-          <input
-            id="upc-search"
-            name="upc"
-            type="search"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={12}
-            placeholder="Buscar por código UPC (12 dígitos)"
-            defaultValue={value}
-            className={controlClass}
-            aria-invalid={error ? true : undefined}
-            aria-describedby="upc-search-help"
-          />
+        <div className={styles.searchInput}>
+          <ControlIcon icon="barcode">
+            <input
+              id="upc-search"
+              name="upc"
+              type="search"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={12}
+              placeholder="Buscar por código UPC (12 dígitos)"
+              defaultValue={value}
+              className={`${controlClass} mono`}
+              aria-invalid={error ? true : undefined}
+              aria-describedby="upc-search-help"
+            />
+          </ControlIcon>
         </div>
-        <Button type="submit" variant="secondary">
-          Buscar
+        <Button type="submit" variant="primary">
+          <Icon name="search" />
+          <span className={styles.searchLabel}>Buscar</span>
         </Button>
         {value && (
           <LinkButton href="/products" variant="ghost">
-            Limpiar
+            <Icon name="x" />
+            <span className={styles.searchLabel}>Limpiar</span>
           </LinkButton>
         )}
       </div>
       {error ? (
         <p id="upc-search-help" className={styles.searchError} role="alert">
+          <Icon name="alertCircle" size={14} />
           {error}
         </p>
       ) : (
-        <p id="upc-search-help" className={styles.searchHint}>
-          Ingrese el código completo; por ejemplo, 010433218194.
+        <p id="upc-search-help" className="visually-hidden">
+          Ingrese el código completo de 12 dígitos, incluidos los ceros iniciales; por ejemplo, 010433218194.
         </p>
       )}
     </form>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { deleteProductAction } from "@/app/(app)/products/actions";
 import { Button } from "../ui/Button";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { Tooltip } from "../ui/feedback";
 import { Icon } from "../ui/Icon";
 
 export function DeleteProductButton({
@@ -32,18 +33,30 @@ export function DeleteProductButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="dangerGhost"
-        size="sm"
-        iconOnly={compact}
-        aria-label={`Eliminar ${productName}`}
-        title="Eliminar"
-        onClick={() => setOpen(true)}
-      >
-        <Icon name="trash" />
-        {!compact && "Eliminar"}
-      </Button>
+      {compact ? (
+        <Tooltip text="Eliminar" align="end">
+          <Button
+            type="button"
+            variant="dangerGhost"
+            size="sm"
+            iconOnly
+            aria-label={`Eliminar ${productName}`}
+            onClick={() => setOpen(true)}
+          >
+            <Icon name="trash" />
+          </Button>
+        </Tooltip>
+      ) : (
+        <Button
+          type="button"
+          variant="dangerOutline"
+          aria-label={`Eliminar ${productName}`}
+          onClick={() => setOpen(true)}
+        >
+          <Icon name="trash" />
+          Eliminar
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         title="¿Eliminar este producto?"

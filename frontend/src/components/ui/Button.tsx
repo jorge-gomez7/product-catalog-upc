@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import styles from "./Button.module.css";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerGhost";
-type Size = "md" | "sm";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "dangerOutline" | "dangerGhost";
+type Size = "md" | "sm" | "lg";
 
 interface StyleProps {
   variant?: Variant;
@@ -15,7 +15,7 @@ function classes({ variant = "secondary", size = "md", iconOnly }: StyleProps, e
   return [
     styles.button,
     styles[variant],
-    size === "sm" && styles.sm,
+    size !== "md" && styles[size],
     iconOnly && styles.iconOnly,
     extra,
   ]

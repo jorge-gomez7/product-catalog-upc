@@ -1,6 +1,10 @@
 "use client";
 
+import { EmptyState } from "@/components/products/EmptyState";
 import { Button } from "@/components/ui/Button";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { Icon } from "@/components/ui/Icon";
+import styles from "@/components/products/states.module.css";
 
 /**
  * Límite de error raíz: captura fallos del layout autenticado (p. ej. la API no
@@ -14,24 +18,36 @@ export default function RootError({
   reset: () => void;
 }) {
   return (
-    <main
-      style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24, textAlign: "center" }}
-    >
-      <div style={{ maxWidth: 440 }}>
-        <h1 style={{ fontSize: 22, color: "var(--navy-950)", marginBottom: 8 }}>
-          Servicio no disponible
-        </h1>
-        <p style={{ color: "var(--gray-600)", marginBottom: 18 }}>
-          No fue posible comunicarse con el servicio del catálogo. Intente nuevamente en unos momentos.
-        </p>
-        <Button type="button" variant="primary" onClick={reset}>
-          Reintentar
-        </Button>
-        {error.digest && (
-          <p className="mono" style={{ marginTop: 14, fontSize: 12, color: "var(--gray-500)" }}>
-            Referencia: {error.digest}
-          </p>
-        )}
+    <main className={styles.fullPage}>
+      <div>
+        <span className={styles.fullBrand}>
+          <span className={styles.fullBrandMark}>
+            <BrandMark size={20} />
+          </span>
+          Catálogo UPC
+        </span>
+        <div className={styles.fullCard}>
+          <EmptyState
+            icon="serverOff"
+            tone="danger"
+            title="Servicio no disponible"
+            actions={
+              <Button type="button" variant="primary" onClick={reset}>
+                <Icon name="refresh" />
+                Reintentar
+              </Button>
+            }
+          >
+            No fue posible comunicarse con el servicio del catálogo. Intente nuevamente en unos
+            momentos.
+            {error.digest && (
+              <>
+                <br />
+                <span className={styles.reference}>Referencia: {error.digest}</span>
+              </>
+            )}
+          </EmptyState>
+        </div>
       </div>
     </main>
   );

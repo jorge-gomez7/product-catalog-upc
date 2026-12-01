@@ -1,6 +1,7 @@
-import { AppHeader } from "@/components/layout/AppHeader";
-import styles from "@/components/layout/AppShell.module.css";
+import { cookies } from "next/headers";
+import { AppFrame } from "@/components/layout/AppFrame";
 import { requireUser } from "@/lib/server/dal";
+import { SIDEBAR_COOKIE } from "@/lib/ui-preferences";
 
 /**
  * Armazón de las rutas autenticadas. La verificación aquí sirve a la cabecera;
@@ -8,16 +9,11 @@ import { requireUser } from "@/lib/server/dal";
  */
 export default async function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  const collapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
 
   return (
-    <>
-      <a href="#contenido" className="skip-link">
-        Saltar al contenido
-      </a>
-      <AppHeader user={user} />
-      <main id="contenido" className={styles.main} tabIndex={-1}>
-        {children}
-      </main>
-    </>
+    <AppFrame user={user} initialCollapsed={collapsed}>
+      {children}
+    </AppFrame>
   );
 }

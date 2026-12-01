@@ -2,7 +2,9 @@
 
 import { EmptyState } from "@/components/products/EmptyState";
 import { Button, LinkButton } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Panel } from "@/components/ui/Panel";
+import styles from "@/components/products/states.module.css";
 
 /**
  * Error inesperado en una ruta autenticada. No se muestra el detalle técnico;
@@ -18,11 +20,13 @@ export default function AppError({
   return (
     <Panel flush>
       <EmptyState
-        icon="warning"
+        icon="serverOff"
+        tone="danger"
         title="No fue posible completar la operación"
         actions={
           <>
             <Button type="button" variant="primary" onClick={reset}>
+              <Icon name="refresh" />
               Reintentar
             </Button>
             <LinkButton href="/products" variant="secondary">
@@ -36,7 +40,7 @@ export default function AppError({
         {error.digest && (
           <>
             <br />
-            <span className="mono">Referencia: {error.digest}</span>
+            <span className={styles.reference}>Referencia: {error.digest}</span>
           </>
         )}
       </EmptyState>

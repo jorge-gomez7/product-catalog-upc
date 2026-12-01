@@ -1,24 +1,23 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "./Button";
 import styles from "./ConfirmDialog.module.css";
 import { Alert } from "./feedback";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 
 /**
- * Diálogo de confirmación sobre <dialog> nativo: modal real, foco atrapado,
- * cierre con Escape y retorno del foco al disparador (comportamiento del navegador).
+ * Diálogo de confirmación sobre <dialog> nativo: modal real, foco atrapado y
+ * cierre con Escape. Se monta en `document.body` mediante un portal solo
+ * mientras está abierto, para no heredar estilos del lugar donde se invoca
+ * (p. ej. `white-space: nowrap` y `text-align: right` de la celda de acciones
+ * de la tabla, que provocaban desbordamiento horizontal). Al cerrarse devuelve
+ * el foco al elemento que lo abrió.
  */
 export function ConfirmDialog({
   open,
-  title,
-  description,
-  confirmLabel,
-  pending,
-  error,
-  onConfirm,
-  onCancel,
+  ...props
 }: {
   open: boolean;
   title: string;
@@ -26,6 +25,30 @@ export function ConfirmDialog({
   confirmLabel: string;
   pending: boolean;
   error?: string;
+  icon?: IconName;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  // `open` solo pasa a true por una interacción del usuario: `document` existe.
+  return open ? createPortal(<DialogContent {...props} />, document.body) : null;
+}
+
+function DialogContent({
+  title,
+  description,
+  confirmLabel,
+  pending,
+  error,
+  icon = "trash",
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  description: ReactNode;
+  confirmLabel: string;
+  pending: boolean;
+  error?: string;
+  icon?: IconName;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -36,9 +59,13 @@ export function ConfirmDialog({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
 
   return (
     <dialog
@@ -52,10 +79,10 @@ export function ConfirmDialog({
       }}
     >
       <div className={styles.body}>
-        <span className={styles.iconWrap}>
-          <Icon name="trash" size={18} />
+        <span className={styles.iconWrap} aria-hidden="true">
+          <Icon name={icon} size={20} />
         </span>
-        <div>
+        <div className={styles.text}>
           <h2 id={titleId} className={styles.title}>
             {title}
           </h2>
@@ -76,6 +103,7 @@ export function ConfirmDialog({
           Cancelar
         </Button>
         <Button type="button" variant="danger" onClick={onConfirm} loading={pending}>
+          {!pending && <Icon name="trash" />}
           {confirmLabel}
         </Button>
       </div>

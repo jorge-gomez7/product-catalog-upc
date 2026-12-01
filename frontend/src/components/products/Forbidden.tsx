@@ -1,4 +1,5 @@
 import { LinkButton } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { Panel } from "../ui/Panel";
 import { EmptyState } from "./EmptyState";
 
@@ -8,9 +9,11 @@ export function Forbidden() {
     <Panel flush>
       <EmptyState
         icon="lock"
+        tone="warning"
         title="Acceso restringido"
         actions={
           <LinkButton href="/products" variant="secondary">
+            <Icon name="arrowLeft" />
             Volver al catálogo
           </LinkButton>
         }

@@ -2,13 +2,14 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
   border-radius: 999px;
   border: 1px solid transparent;
   font-size: 12px;
-  font-weight: 600;
-  line-height: 18px;
+  font-weight: 560;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -18,22 +19,28 @@
   color: var(--gray-700);
 }
 
-.navy {
-  background: var(--navy-100);
-  border-color: var(--navy-200);
-  color: var(--navy-800);
+.blue {
+  background: var(--blue-50);
+  border-color: var(--blue-100);
+  color: var(--blue-800);
 }
 
 .warning {
   background: var(--warning-50);
-  border-color: var(--warning-200);
+  border-color: var(--warning-100);
   color: var(--warning-800);
 }
 
 .success {
   background: var(--success-50);
-  border-color: var(--success-200);
+  border-color: var(--success-100);
   color: var(--success-700);
+}
+
+.danger {
+  background: var(--danger-50);
+  border-color: var(--danger-100);
+  color: var(--danger-700);
 }
 
 /* Alert */
@@ -43,56 +50,76 @@
   align-items: flex-start;
   padding: 12px 14px;
   border: 1px solid;
-  border-left-width: 4px;
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  animation: alert-in var(--dur) var(--ease);
 }
 
-.alert svg {
+.alertIcon {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  margin-top: 2px;
+  width: 22px;
+  height: 22px;
+  margin-top: -1px;
 }
 
 .alertTitle {
-  font-weight: 600;
-  margin-bottom: 2px;
+  font-weight: 620;
+  margin-bottom: 1px;
+}
+
+.alertBody {
+  min-width: 0;
 }
 
 .alert.info {
-  background: var(--navy-50);
-  border-color: var(--navy-200);
-  border-left-color: var(--navy-600);
+  background: var(--blue-50);
+  border-color: var(--blue-100);
   color: var(--navy-900);
+}
+
+.alert.info .alertIcon {
+  color: var(--primary);
 }
 
 .alert.warning {
   background: var(--warning-50);
-  border-color: var(--warning-200);
-  border-left-color: var(--warning-600);
+  border-color: var(--warning-100);
   color: var(--warning-800);
+}
+
+.alert.warning .alertIcon {
+  color: var(--warning-600);
 }
 
 .alert.error {
   background: var(--danger-50);
-  border-color: var(--danger-200);
-  border-left-color: var(--danger-700);
+  border-color: var(--danger-100);
   color: var(--danger-700);
 }
 
 .alert.success {
   background: var(--success-50);
-  border-color: var(--success-200);
-  border-left-color: var(--success-700);
+  border-color: var(--success-100);
   color: var(--success-700);
+}
+
+@keyframes alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 
 /* Skeleton */
 .skeleton {
   display: block;
-  border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 37%, var(--gray-100) 63%);
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--gray-150) 25%, var(--gray-200) 40%, var(--gray-150) 60%);
   background-size: 400% 100%;
-  animation: shimmer 1.4s ease infinite;
+  animation: shimmer 1.6s ease infinite;
 }
 
 @keyframes shimmer {
@@ -101,5 +128,71 @@
   }
   100% {
     background-position: 0 50%;
+  }
+}
+
+/* Tooltip (CSS puro: aparece con hover y con foco de teclado) */
+.tooltip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tooltip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 30;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--navy-950);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 3px);
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.tooltip:hover::after,
+.tooltip:focus-within::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 250ms;
+}
+
+.tipEnd::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, 3px);
+}
+
+.tipEnd:hover::after,
+.tipEnd:focus-within::after {
+  transform: translate(0, 0);
+}
+
+.tipStart::after {
+  left: 0;
+  transform: translate(0, 3px);
+}
+
+.tipStart:hover::after,
+.tipStart:focus-within::after {
+  transform: translate(0, 0);
+}
+
+@media (hover: none) {
+  .tooltip:hover::after {
+    opacity: 0;
   }
 }

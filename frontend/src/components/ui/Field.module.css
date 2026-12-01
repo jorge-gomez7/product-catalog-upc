@@ -1,24 +1,37 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
+}
+
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 560;
   color: var(--gray-800);
 }
 
 .required {
-  color: var(--danger-700);
-  margin-left: 2px;
+  color: var(--danger-600);
+  margin-left: 3px;
+}
+
+.optional {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--text-subtle);
 }
 
 .hint {
   font-size: 12.5px;
-  color: var(--gray-600);
+  color: var(--text-muted);
 }
 
 .error {
@@ -28,6 +41,7 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--danger-700);
+  animation: field-in var(--dur) var(--ease);
 }
 
 .error svg {
@@ -35,55 +49,97 @@
   flex-shrink: 0;
 }
 
+@keyframes field-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
 .control {
   width: 100%;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--gray-300);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--white);
-  font-size: 14.5px;
+  color: var(--text);
+  font-size: 14px;
+  box-shadow: var(--shadow-xs);
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.control::placeholder {
+  color: var(--gray-400);
 }
 
 textarea.control {
   height: auto;
-  min-height: 84px;
-  padding: 10px 12px;
+  min-height: 64px;
+  padding: 9px 12px;
+  line-height: 1.5;
   resize: vertical;
 }
 
 select.control {
   appearance: none;
-  padding-right: 36px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23556170' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23526077' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
+  cursor: pointer;
 }
 
-.control:hover:not(:disabled) {
+.control:hover:not(:disabled):not([readonly]) {
   border-color: var(--gray-400);
 }
 
 .control:focus {
   outline: none;
-  border-color: var(--navy-600);
+  border-color: var(--active);
   box-shadow: var(--focus-ring);
 }
 
 .control:disabled,
 .control[readonly] {
-  background: var(--gray-50);
-  color: var(--gray-600);
+  background-color: var(--gray-50);
+  color: var(--text-muted);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .control[aria-invalid="true"] {
   border-color: var(--danger-600);
+  background-color: #fffbfa;
 }
 
 .control[aria-invalid="true"]:focus {
-  box-shadow: 0 0 0 3px rgba(192, 48, 43, 0.22);
+  box-shadow: var(--focus-ring-danger);
+}
+
+/* Control con icono inicial */
+.withIcon {
+  position: relative;
+  display: block;
+}
+
+.withIcon > svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gray-400);
+  pointer-events: none;
+  transition: color var(--dur) var(--ease);
+}
+
+.withIcon:focus-within > svg {
+  color: var(--active);
+}
+
+.withIcon > .control {
+  padding-left: 40px;
 }

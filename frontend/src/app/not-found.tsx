@@ -1,27 +1,35 @@
 import Link from "next/link";
+import { EmptyState } from "@/components/products/EmptyState";
+import { LinkButton } from "@/components/ui/Button";
+import { BrandMark } from "@/components/ui/BrandMark";
+import { Icon } from "@/components/ui/Icon";
+import styles from "@/components/products/states.module.css";
 
 export default function NotFound() {
   return (
-    <main
-      style={{
-        display: "grid",
-        placeItems: "center",
-        minHeight: "100vh",
-        padding: 24,
-        textAlign: "center",
-      }}
-    >
+    <main className={styles.fullPage}>
       <div>
-        <p className="mono" style={{ color: "var(--navy-600)", fontWeight: 600 }}>
-          404
-        </p>
-        <h1 style={{ fontSize: 24, margin: "6px 0 8px", color: "var(--navy-950)" }}>
-          Página no encontrada
-        </h1>
-        <p style={{ color: "var(--gray-600)", marginBottom: 16 }}>
-          La dirección solicitada no existe.
-        </p>
-        <Link href="/products">Ir al catálogo de productos</Link>
+        <Link href="/products" className={styles.fullBrand}>
+          <span className={styles.fullBrandMark}>
+            <BrandMark size={20} />
+          </span>
+          Catálogo UPC
+        </Link>
+        <div className={styles.fullCard}>
+          <EmptyState
+            icon="compass"
+            title="Página no encontrada"
+            actions={
+              <LinkButton href="/products" variant="primary">
+                <Icon name="arrowLeft" />
+                Ir al catálogo de productos
+              </LinkButton>
+            }
+          >
+            <span className={styles.code}>ERROR 404</span>
+            La dirección solicitada no existe o fue movida.
+          </EmptyState>
+        </div>
       </div>
     </main>
   );

@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Forbidden } from "@/components/products/Forbidden";
 import { ProductForm } from "@/components/products/ProductForm";
 import { productName } from "@/components/products/ProductTable";
+import { Badge } from "@/components/ui/feedback";
 import { parseProductId } from "@/lib/product-id";
 import { getCategories, getProduct, getSubcategories } from "@/lib/server/catalog";
 import { isAdmin, requireUser } from "@/lib/server/dal";
@@ -16,10 +17,16 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const id = parseProductId((await params).id);
   if (!id) notFound();
 
+  const crumbs = (label: string) => [
+    { label: "Catálogo", href: "/products" },
+    { label: `Producto ${id}`, href: `/products/${id}` },
+    { label },
+  ];
+
   if (!isAdmin(user)) {
     return (
       <>
-        <PageHeader back={{ href: `/products/${id}`, label: "Volver al detalle" }} title="Editar producto" />
+        <PageHeader breadcrumbs={crumbs("Editar")} title="Editar producto" />
         <Forbidden />
       </>
     );
@@ -36,10 +43,14 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   return (
     <>
       <PageHeader
-        back={{ href: `/products/${product.id}`, label: "Volver al detalle" }}
-        eyebrow={`Producto #${product.id}`}
+        breadcrumbs={crumbs("Editar")}
         title={`Editar: ${productName(product)}`}
-        description="Los campos marcados con * son obligatorios."
+        description="Actualice los datos del producto."
+        meta={
+          <Badge tone="neutral">
+            <span className="mono">UPC {product.upcCode}</span>
+          </Badge>
+        }
       />
       <ProductForm
         action={updateProductAction.bind(null, product.id)}

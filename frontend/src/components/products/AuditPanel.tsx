@@ -3,21 +3,34 @@ import type { Product } from "@/lib/types";
 import { Panel } from "../ui/Panel";
 import styles from "./detail.module.css";
 
-/** Datos de auditoría (solo lectura: los asigna el backend). */
+/**
+ * Los cuatro campos de auditoría que registra el backend (solo lectura).
+ * Se presentan como datos, no como un historial de eventos: la API no lo conserva.
+ */
 export function AuditPanel({ product }: { product: Product }) {
   return (
-    <Panel title="Auditoría" subtitle="Registrada automáticamente por el sistema">
-      <dl className={`${styles.list} ${styles.listStacked}`}>
-        <dt>Fecha de alta</dt>
-        <dd>
-          <time dateTime={product.dateAdded}>{formatDateTime(product.dateAdded)}</time>
-          <span className={styles.secondary}>por {product.addedBy}</span>
-        </dd>
-        <dt>Última modificación</dt>
-        <dd>
-          <time dateTime={product.updatedDate}>{formatDateTime(product.updatedDate)}</time>
-          <span className={styles.secondary}>por {product.modifiedBy}</span>
-        </dd>
+    <Panel as="aside" icon="clock" title="Auditoría" subtitle="Registrada por el sistema · UTC" className={styles.auditPanel}>
+      <dl className={styles.audit}>
+        <div>
+          <dt>Fecha de alta</dt>
+          <dd>
+            <time dateTime={product.dateAdded}>{formatDateTime(product.dateAdded)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>Registrado por</dt>
+          <dd>{product.addedBy}</dd>
+        </div>
+        <div>
+          <dt>Última modificación</dt>
+          <dd>
+            <time dateTime={product.updatedDate}>{formatDateTime(product.updatedDate)}</time>
+          </dd>
+        </div>
+        <div>
+          <dt>Modificado por</dt>
+          <dd>{product.modifiedBy}</dd>
+        </div>
       </dl>
     </Panel>
   );

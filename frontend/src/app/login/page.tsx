@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { Alert } from "@/components/ui/feedback";
 import { Icon } from "@/components/ui/Icon";
 import { getCurrentUser } from "@/lib/server/dal";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Iniciar sesión" };
 
 const REASONS = {
   expired: { tone: "warning", text: "Su sesión expiró. Inicie sesión nuevamente para continuar." },
-  logout: { tone: "info", text: "Cerró sesión correctamente." },
+  logout: { tone: "success", text: "Cerró sesión correctamente." },
 } as const;
 
 export default async function LoginPage({
@@ -29,28 +30,39 @@ export default async function LoginPage({
   return (
     <div className={styles.page}>
       <aside className={styles.panel}>
-        <div className={styles.brand}>
-          <span className={styles.brandMark}>
-            <Icon name="box" size={22} />
+        {/* Geometría decorativa en los azules de la bandera (recortada por su propio viewBox) */}
+        <svg className={styles.geometry} viewBox="0 0 600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <polygon points="0,0 96,0 0,96" fill="#2563eb" opacity="0.6" />
+          <polygon points="96,0 144,0 48,96 0,96 0,144" fill="#0047ab" opacity="0.85" />
+          <polygon points="144,0 186,0 144,42" fill="#ffffff" opacity="0.85" />
+          <path d="M-20 760 C 160 710, 320 780, 480 740 S 640 710, 640 710 L 640 900 L -20 900 Z" fill="#0047ab" opacity="0.5" />
+          <path
+            d="M-20 800 C 160 750, 330 820, 490 780 S 640 760, 640 760 L 640 830 C 520 840, 340 865, 180 850 S -20 860, -20 860 Z"
+            fill="#ffffff"
+            opacity="0.9"
+          />
+          <path d="M-20 865 C 150 840, 330 885, 500 855 S 640 840, 640 840 L 640 900 L -20 900 Z" fill="#2563eb" opacity="0.85" />
+        </svg>
+
+        <div className={styles.hero}>
+          <span className={styles.heroMark}>
+            <BrandMark size={56} />
           </span>
-          <span className={styles.brandName}>Catálogo UPC</span>
-        </div>
-        <div className={styles.panelBody}>
-          <h2 className={styles.panelTitle}>Gestión centralizada del catálogo de productos</h2>
-          <p className={styles.panelText}>
-            Consulte y administre los productos identificados por código UPC, organizados por
-            categoría y subcategoría.
+          <p className={styles.heroTitle}>Catálogo UPC</p>
+          <span className={styles.accentBar} aria-hidden="true" />
+          <p className={styles.heroText}>
+            Gestión centralizada de los productos identificados por código UPC.
           </p>
         </div>
-        <p className={styles.panelFoot}>
-          <Icon name="lock" size={14} /> Acceso restringido a personal autorizado
-        </p>
       </aside>
 
       <main className={styles.formArea}>
         <div className={styles.card}>
+          <span className={styles.logoTile}>
+            <BrandMark size={24} accent="var(--blue-600)" />
+          </span>
           <h1 className={styles.title}>Iniciar sesión</h1>
-          <p className={styles.subtitle}>Ingrese con su cuenta corporativa.</p>
+          <p className={styles.subtitle}>Ingrese con su cuenta para acceder al catálogo.</p>
           {notice && (
             <div className={styles.notice}>
               <Alert tone={notice.tone} live>
@@ -59,6 +71,10 @@ export default async function LoginPage({
             </div>
           )}
           <LoginForm next={next} />
+          <p className={styles.footnote}>
+            <Icon name="lock" size={13} />
+            Acceso restringido a personal autorizado.
+          </p>
         </div>
       </main>
     </div>

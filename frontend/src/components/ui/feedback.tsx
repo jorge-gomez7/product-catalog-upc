@@ -2,30 +2,26 @@ import type { CSSProperties, ReactNode } from "react";
 import styles from "./feedback.module.css";
 import { Icon, type IconName } from "./Icon";
 
-type Tone = "neutral" | "navy" | "warning" | "success";
+type Tone = "neutral" | "blue" | "warning" | "success" | "danger";
 
 export function Badge({
   tone = "neutral",
   children,
-  title,
+  className,
 }: {
   tone?: Tone;
   children: ReactNode;
-  title?: string;
+  className?: string;
 }) {
-  return (
-    <span className={`${styles.badge} ${styles[tone]}`} title={title}>
-      {children}
-    </span>
-  );
+  return <span className={[styles.badge, styles[tone], className].filter(Boolean).join(" ")}>{children}</span>;
 }
 
 type AlertTone = "info" | "warning" | "error" | "success";
 const ALERT_ICONS: Record<AlertTone, IconName> = {
   info: "info",
   warning: "warning",
-  error: "warning",
-  success: "check",
+  error: "alertCircle",
+  success: "checkCircle",
 };
 
 export function Alert({
@@ -45,8 +41,10 @@ export function Alert({
       className={`${styles.alert} ${styles[tone]}`}
       role={live ? (tone === "error" ? "alert" : "status") : undefined}
     >
-      <Icon name={ALERT_ICONS[tone]} size={18} />
-      <div>
+      <span className={styles.alertIcon}>
+        <Icon name={ALERT_ICONS[tone]} size={18} />
+      </span>
+      <div className={styles.alertBody}>
         {title && <p className={styles.alertTitle}>{title}</p>}
         {children && <div>{children}</div>}
       </div>
@@ -54,10 +52,43 @@ export function Alert({
   );
 }
 
-export function Skeleton({ width = "100%", height = 14, style }: {
+export function Skeleton({
+  width = "100%",
+  height = 14,
+  radius,
+  style,
+}: {
   width?: CSSProperties["width"];
   height?: CSSProperties["height"];
+  radius?: CSSProperties["borderRadius"];
   style?: CSSProperties;
 }) {
-  return <span className={styles.skeleton} style={{ width, height, ...style }} aria-hidden="true" />;
+  return (
+    <span
+      className={styles.skeleton}
+      style={{ width, height, borderRadius: radius, ...style }}
+      aria-hidden="true"
+    />
+  );
+}
+
+/**
+ * Tooltip visual (hover y foco). Es complementario: el nombre accesible del
+ * control debe darlo su propio `aria-label` o un texto oculto.
+ */
+export function Tooltip({
+  text,
+  align = "center",
+  children,
+}: {
+  text: string;
+  align?: "center" | "start" | "end";
+  children: ReactNode;
+}) {
+  const alignClass = align === "end" ? styles.tipEnd : align === "start" ? styles.tipStart : "";
+  return (
+    <span className={`${styles.tooltip} ${alignClass}`} data-tip={text}>
+      {children}
+    </span>
+  );
 }

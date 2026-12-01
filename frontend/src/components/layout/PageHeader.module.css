@@ -1,52 +1,113 @@
+.wrap {
+  margin-bottom: 16px;
+  animation: page-in 260ms var(--ease);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.crumbs ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+
+.crumbs a {
+  color: var(--text-muted);
+  font-weight: 500;
+  border-radius: var(--radius-xs);
+}
+
+.crumbs a:hover {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.crumbs [aria-current="page"] {
+  color: var(--heading);
+  font-weight: 560;
+}
+
+.crumbHome {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.crumbSep {
+  color: var(--gray-400);
+}
+
 .header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 16px 24px;
   flex-wrap: wrap;
-  margin-bottom: 22px;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gray-600);
-}
-
-.back:hover {
-  color: var(--navy-700);
-  text-decoration: none;
-}
-
-.eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--navy-600);
-  margin-bottom: 4px;
+.text {
+  min-width: 0;
+  flex: 1 1 380px;
 }
 
 .title {
   font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  color: var(--navy-950);
+  font-weight: 680;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--heading);
   overflow-wrap: anywhere;
 }
 
 .description {
   margin-top: 4px;
-  color: var(--gray-600);
+  max-width: 720px;
+  color: var(--text-muted);
   font-size: 14px;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 8px;
 }
 
 .actions {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: 23px;
+  }
+
+  .actions {
+    width: 100%;
+  }
+
+  .actions > * {
+    flex: 1;
+  }
 }

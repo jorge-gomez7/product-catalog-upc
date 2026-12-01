@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "../ui/Icon";
-import styles from "./products.module.css";
+import styles from "./catalog.module.css";
 
 /** Páginas visibles: primera, última y vecinas de la actual, con elipsis. */
 function visiblePages(current: number, total: number): (number | "…")[] {
@@ -27,20 +27,21 @@ export function Pagination({
 
   return (
     <nav className={styles.pagination} aria-label="Paginación">
-      <p aria-live="polite">
-        Mostrando <strong>{from}</strong>–<strong>{to}</strong> de <strong>{total}</strong>
+      <p aria-live="polite" className={styles.pageSummary}>
+        Mostrando <strong>{from}</strong>–<strong>{to}</strong> de <strong>{total}</strong> productos
       </p>
       {pageCount > 1 && (
         <ul className={styles.pageList}>
           <li>
             <Link
               href={hrefFor(Math.max(1, page - 1))}
-              className={styles.pageLink}
+              className={`${styles.pageLink} ${styles.pageStep}`}
               aria-label="Página anterior"
               aria-disabled={page <= 1 || undefined}
               tabIndex={page <= 1 ? -1 : undefined}
             >
               <Icon name="chevronLeft" />
+              <span className={styles.pageStepLabel}>Anterior</span>
             </Link>
           </li>
           {visiblePages(page, pageCount).map((item, i) =>
@@ -64,11 +65,12 @@ export function Pagination({
           <li>
             <Link
               href={hrefFor(Math.min(pageCount, page + 1))}
-              className={styles.pageLink}
+              className={`${styles.pageLink} ${styles.pageStep}`}
               aria-label="Página siguiente"
               aria-disabled={page >= pageCount || undefined}
               tabIndex={page >= pageCount ? -1 : undefined}
             >
+              <span className={styles.pageStepLabel}>Siguiente</span>
               <Icon name="chevronRight" />
             </Link>
           </li>

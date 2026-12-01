@@ -1,26 +1,17 @@
-import { Badge } from "../ui/feedback";
+import { Tooltip } from "../ui/feedback";
 import { Icon } from "../ui/Icon";
-import styles from "./products.module.css";
+import styles from "./catalog.module.css";
 
 export const PRECISION_EXPLANATION =
   "El código proviene de notación científica en el archivo original (p. ej. 4.24E+11): sus últimos dígitos se perdieron y no son verificables.";
 
-/** Indicador de UPC con precisión comprometida (no es un identificador verificado). */
-export function PrecisionBadge() {
+/** Variante compacta para tablas: icono enfocable con explicación en tooltip y texto accesible. */
+export function PrecisionIcon({ align = "center" }: { align?: "center" | "start" | "end" }) {
   return (
-    <Badge tone="warning" title={PRECISION_EXPLANATION}>
-      <Icon name="warning" size={12} />
-      No verificable
-    </Badge>
-  );
-}
-
-/** Variante compacta para tablas: icono con texto accesible y explicación al pasar el cursor. */
-export function PrecisionIcon() {
-  return (
-    <span className={styles.precisionIcon} title={PRECISION_EXPLANATION}>
-      <Icon name="warning" size={14} />
-      <span className="visually-hidden">UPC no verificable</span>
-    </span>
+    <Tooltip text={`UPC no verificable. ${PRECISION_EXPLANATION}`} align={align}>
+      <span className={styles.precisionIcon} tabIndex={0} role="img" aria-label="UPC no verificable">
+        <Icon name="warning" size={13} strokeWidth={2} />
+      </span>
+    </Tooltip>
   );
 }

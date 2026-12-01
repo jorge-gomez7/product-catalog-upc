@@ -1,48 +1,258 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  max-width: 860px;
+  gap: 14px;
 }
 
-.fields {
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+  gap: 16px;
+  align-items: start;
+}
+
+/* ---------- Tarjeta única del formulario ---------- */
+.card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--gray-150);
+}
+
+.cardTitle {
+  font-size: 14.5px;
+  font-weight: 620;
+  color: var(--heading);
+}
+
+.legend {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.legend span[aria-hidden] {
+  color: var(--danger-600);
+  font-weight: 600;
+}
+
+.cardBody {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  padding: 16px;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.group + .group {
+  padding-top: 14px;
+  border-top: 1px dashed var(--gray-200);
+}
+
+.groupTitle {
+  margin-bottom: 10px;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+/* UPC y descripción en la misma fila cuando hay espacio */
+.idRow {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.upcField {
+  min-width: 0;
 }
 
 .twoColumns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px 20px;
+  gap: 16px;
+}
+
+.upcInput {
+  position: relative;
+}
+
+.upcInput input {
+  padding-right: 60px;
+  font-size: 14.5px;
+  letter-spacing: 0.06em;
+}
+
+.upcInput input::placeholder {
+  color: var(--gray-300);
+}
+
+.textarea {
+  min-height: 40px;
+  height: 64px;
+}
+
+.counter {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--gray-100);
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.counterOk {
+  background: var(--success-50);
+  color: var(--success-700);
 }
 
 .inlineLink {
-  margin-top: -10px;
-  font-size: 13px;
-  font-weight: 600;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 560;
 }
 
+/* Acciones al pie de la tarjeta: nunca se superponen a los campos */
 .footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
   padding: 12px 16px;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-lg);
-  background: var(--white);
-  box-shadow: 0 -4px 16px rgba(11, 31, 58, 0.06);
+  border-top: 1px solid var(--gray-150);
+  background: var(--gray-50);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
-@media (max-width: 640px) {
+/* ---------- Auditoría compacta ---------- */
+.side {
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.sideTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 620;
+  color: var(--heading);
+}
+
+.sideTitle svg {
+  color: var(--primary);
+}
+
+.sideHint {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--text-subtle);
+}
+
+.audit {
+  margin: 0;
+}
+
+.audit > div {
+  padding: 7px 0;
+  border-bottom: 1px solid var(--gray-150);
+}
+
+.audit > div:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.audit dt {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.audit dd {
+  margin: 1px 0 0;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.audit em {
+  color: var(--text-subtle);
+  font-weight: 450;
+}
+
+.auditNext {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 450;
+  color: var(--primary);
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .audit {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+
+  .audit > div {
+    padding: 4px 0;
+    border-bottom: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .idRow,
   .twoColumns {
     grid-template-columns: 1fr;
   }
 
+  .audit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .footer {
+    flex-direction: column-reverse;
+  }
+
   .footer > * {
-    flex: 1;
+    width: 100%;
   }
 }
