@@ -1,0 +1,105 @@
+/* Badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.neutral {
+  background: var(--gray-100);
+  border-color: var(--gray-200);
+  color: var(--gray-700);
+}
+
+.navy {
+  background: var(--navy-100);
+  border-color: var(--navy-200);
+  color: var(--navy-800);
+}
+
+.warning {
+  background: var(--warning-50);
+  border-color: var(--warning-200);
+  color: var(--warning-800);
+}
+
+.success {
+  background: var(--success-50);
+  border-color: var(--success-200);
+  color: var(--success-700);
+}
+
+/* Alert */
+.alert {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alertTitle {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.alert.info {
+  background: var(--navy-50);
+  border-color: var(--navy-200);
+  border-left-color: var(--navy-600);
+  color: var(--navy-900);
+}
+
+.alert.warning {
+  background: var(--warning-50);
+  border-color: var(--warning-200);
+  border-left-color: var(--warning-600);
+  color: var(--warning-800);
+}
+
+.alert.error {
+  background: var(--danger-50);
+  border-color: var(--danger-200);
+  border-left-color: var(--danger-700);
+  color: var(--danger-700);
+}
+
+.alert.success {
+  background: var(--success-50);
+  border-color: var(--success-200);
+  border-left-color: var(--success-700);
+  color: var(--success-700);
+}
+
+/* Skeleton */
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--gray-100) 25%, var(--gray-200) 37%, var(--gray-100) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}

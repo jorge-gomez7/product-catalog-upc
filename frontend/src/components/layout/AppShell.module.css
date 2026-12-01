@@ -1,0 +1,161 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--navy-900);
+  color: var(--white);
+  border-bottom: 3px solid var(--navy-600);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  max-width: var(--content-width);
+  height: var(--header-height);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--white);
+  text-decoration: none;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--navy-900);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brandName {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.brandSub {
+  font-size: 11.5px;
+  color: var(--navy-200);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.nav {
+  display: flex;
+  gap: 4px;
+  height: 100%;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--navy-200);
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+}
+
+.navLink:hover {
+  color: var(--white);
+  text-decoration: none;
+}
+
+.navLinkActive {
+  color: var(--white);
+  border-bottom-color: var(--white);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.userInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+
+.userName {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.userRole {
+  font-size: 11.5px;
+  color: var(--navy-200);
+}
+
+.logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.logout:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.logout:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+.main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+
+@media (max-width: 720px) {
+  .headerInner {
+    gap: 14px;
+    padding: 0 14px;
+  }
+
+  .brandText,
+  .userInfo,
+  .logoutLabel {
+    display: none;
+  }
+
+  .main {
+    padding: 20px 14px 40px;
+  }
+}
+
+.main:focus {
+  outline: none;
+}
