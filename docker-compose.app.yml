@@ -1,0 +1,75 @@
+# Solución completa en Docker. Se combina con el docker-compose.yml original de la
+# prueba (PostgreSQL), que se conserva sin cambios:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.app.yml up -d --build
+#
+# Orden de arranque (sin condiciones de carrera):
+#   db (healthy) -> backend-init (migraciones + carga, termina con éxito)
+#   -> backend (healthy: API + PostgreSQL) -> frontend (healthy)
+#
+# Requiere backend/.env (JWT_SECRET local): generarlo con `npm run env:init` en backend/.
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  # Red interna de Docker: el servicio "db" del compose original.
+  DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}
+
+services:
+  # Paso único e idempotente: migraciones pendientes, usuarios de prueba y carga del CSV
+  # original (un lote con el mismo contenido nunca se reimporta).
+  backend-init:
+    # Reutiliza la imagen que compila el servicio "backend" (una sola compilación).
+    image: product-catalog-upc-backend:local
+    pull_policy: never
+    env_file:
+      - path: ./backend/.env
+        required: true
+    environment:
+      <<: *backend-env
+      CATALOG_CSV_PATH: /app/data/productos.csv
+    volumes:
+      - ./data:/app/data:ro
+    command: ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/cli/load-catalog.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    build: ./backend
+    image: product-catalog-upc-backend:local
+    env_file:
+      - path: ./backend/.env
+        required: true
+    environment:
+      <<: *backend-env
+      PORT: 3000
+      # El Front llega desde la red privada de Docker: se confía en su X-Forwarded-For
+      # para aplicar el rate limiting del login por cliente final.
+      TRUST_PROXY: uniquelocal
+    ports:
+      - "${BACKEND_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      backend-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: product-catalog-upc-frontend:local
+    environment:
+      # Comunicación servidor a servidor por la red de Docker (patrón BFF): el navegador
+      # nunca llama a la API ni recibe el JWT.
+      API_URL: http://backend:3000
+      # El evaluador accede por http://localhost: una cookie Secure no se enviaría en
+      # algunos navegadores. Para despliegues HTTPS, eliminar esta línea (por defecto
+      # la cookie es Secure en producción).
+      SESSION_COOKIE_SECURE: "false"
+    ports:
+      - "${FRONTEND_PORT:-3001}:3001"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

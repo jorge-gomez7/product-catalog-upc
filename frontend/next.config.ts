@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   reactCompiler: true,
   poweredByHeader: false,
+  // Solo en la imagen Docker (NEXT_OUTPUT=standalone): servidor mínimo autocontenido.
+  // En desarrollo local se mantiene la salida estándar para `next start`.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   experimental: {
     // Importación CSV: archivo de hasta 2 MB (validado en la Server Action y en la
     // API) más el overhead de multipart. El valor por defecto de Next.js es 1 MB.

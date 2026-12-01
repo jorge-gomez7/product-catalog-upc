@@ -66,9 +66,13 @@ export class EnvironmentVariables {
    * Por defecto `loopback`: el servidor de Next.js (BFF) en la misma máquina puede
    * informar la IP real del cliente; un cliente remoto no puede falsearla.
    */
-  @Matches(/^(false|loopback|[0-9a-fA-F.:/]+(,[0-9a-fA-F.:/]+)*)$/, {
-    message: 'TRUST_PROXY debe ser false, loopback o una lista de IP/CIDR separadas por comas',
-  })
+  @Matches(
+    /^(false|(loopback|linklocal|uniquelocal|[0-9a-fA-F.:/]+)(,(loopback|linklocal|uniquelocal|[0-9a-fA-F.:/]+))*)$/,
+    {
+      message:
+        'TRUST_PROXY debe ser false o una lista de IP/CIDR o presets de Express (loopback, linklocal, uniquelocal)',
+    },
+  )
   TRUST_PROXY = 'loopback';
 
   @Transform(({ value }: { value: unknown }) =>

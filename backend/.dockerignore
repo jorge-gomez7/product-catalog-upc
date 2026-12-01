@@ -1,0 +1,21 @@
+# Nunca copiar secretos ni configuración local a la imagen.
+.env
+.env.*
+!.env.example
+
+# Artefactos y dependencias (se reconstruyen dentro de la imagen).
+node_modules
+dist
+coverage
+src/generated
+*.tsbuildinfo
+
+# Pruebas, herramientas y metadatos.
+test
+*.log
+.git
+.gitignore
+.gitattributes
+Dockerfile
+.dockerignore
+README.md

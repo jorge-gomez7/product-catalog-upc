@@ -41,6 +41,13 @@ describe('validateEnv', () => {
     );
   });
 
+  it.each(['loopback', 'uniquelocal', 'loopback,10.0.0.0/8', 'false'])(
+    'acepta TRUST_PROXY = %s',
+    (value) => {
+      expect(validateEnv({ ...validEnv, TRUST_PROXY: value }).TRUST_PROXY).toBe(value);
+    },
+  );
+
   it('acepta una lista de orígenes CORS separada por comas', () => {
     const env = validateEnv({
       ...validEnv,
