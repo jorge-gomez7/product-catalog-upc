@@ -45,6 +45,7 @@ son responsabilidad del desarrollador.
 - [04 - Bloques 3–5: importación, autenticación y CRUD](prompts/04-bloques-3-5-backend.md) (Claude Code)
 - [05 - Bloque 6: frontend y reconsideración de CORS](prompts/05-bloque-6-frontend.md) (Claude Code)
 - [06 - Restauración del CSV original y reanálisis](prompts/06-csv-original-y-reanalisis.md) (Claude Code)
+- [07 - Bloques 6.1–6.2: rediseño visual y ajustes finales de UI](prompts/07-redesign-ui.md) (Claude Code) · [capturas](capturas-rediseno/) (actualizadas en el bloque 6.2)
 
 ## Planes
 
