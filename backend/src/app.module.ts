@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogImportHttpModule } from './catalog-import/catalog-import-http.module';
 import { CategoriesModule } from './categories/categories.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
+import { HealthModule } from './health/health.module';
 import { validateEnv } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
@@ -21,6 +22,7 @@ import { ProductsModule } from './products/products.module';
     CategoriesModule,
     ProductsModule,
     CatalogImportHttpModule,
+    HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
 })
