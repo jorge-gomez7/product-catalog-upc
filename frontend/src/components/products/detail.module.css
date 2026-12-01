@@ -1,0 +1,87 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.list dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-600);
+}
+
+.list dd {
+  margin: 0;
+  color: var(--gray-900);
+  overflow-wrap: anywhere;
+}
+
+.listStacked {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.listStacked dd {
+  margin-bottom: 12px;
+}
+
+.listStacked dd:last-child {
+  margin-bottom: 0;
+}
+
+.upcValue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upcCode {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--navy-950);
+}
+
+.muted {
+  color: var(--gray-500);
+  font-style: italic;
+}
+
+.secondary {
+  display: block;
+  font-size: 12.5px;
+  color: var(--gray-600);
+}
+
+@media (max-width: 860px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .list {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .list dd {
+    margin-bottom: 12px;
+  }
+}
