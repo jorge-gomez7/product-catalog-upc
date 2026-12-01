@@ -16,6 +16,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   reactCompiler: true,
   poweredByHeader: false,
+  experimental: {
+    // Importación CSV: archivo de hasta 2 MB (validado en la Server Action y en la
+    // API) más el overhead de multipart. El valor por defecto de Next.js es 1 MB.
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

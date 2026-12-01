@@ -1,5 +1,12 @@
 import "server-only";
-import type { Category, Product, ProductInput, Subcategory } from "../types";
+import type {
+  CatalogImportPreview,
+  CatalogImportResult,
+  Category,
+  Product,
+  ProductInput,
+  Subcategory,
+} from "../types";
 import { ApiError } from "./api-client";
 import { authedRequest } from "./dal";
 
@@ -95,4 +102,41 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
 
 export async function deleteProduct(id: number): Promise<void> {
   await authedRequest<void>(`/products/${id}`, { method: "DELETE" });
+}
+
+/* ---------- Importación CSV (solo administradores; la API valida el rol) ---------- */
+
+const IMPORT_TIMEOUT_MS = 60_000;
+
+function csvFormData(file: Blob, fileName: string, expectedSha256?: string): FormData {
+  const form = new FormData();
+  if (expectedSha256) form.set("expectedSha256", expectedSha256);
+  form.set("file", file, fileName);
+  return form;
+}
+
+/** Analiza el archivo en la API sin modificar la base de datos. */
+export async function previewCatalogImport(file: Blob, fileName: string): Promise<CatalogImportPreview> {
+  return (
+    await authedRequest<CatalogImportPreview>("/catalog-imports/preview", {
+      method: "POST",
+      body: csvFormData(file, fileName),
+      timeoutMs: IMPORT_TIMEOUT_MS,
+    })
+  ).data;
+}
+
+/** Confirma la importación; la API exige que el contenido coincida con el previsualizado. */
+export async function confirmCatalogImport(
+  file: Blob,
+  fileName: string,
+  expectedSha256: string,
+): Promise<CatalogImportResult> {
+  return (
+    await authedRequest<CatalogImportResult>("/catalog-imports", {
+      method: "POST",
+      body: csvFormData(file, fileName, expectedSha256),
+      timeoutMs: IMPORT_TIMEOUT_MS,
+    })
+  ).data;
 }

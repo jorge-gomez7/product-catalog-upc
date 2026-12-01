@@ -52,3 +52,65 @@ export interface ProductFormState {
 export interface LoginFormState {
   error?: string;
 }
+
+/* ---------- Importación CSV (contratos de /catalog-imports) ---------- */
+
+export type ImportRowStatus = "IMPORTED" | "IMPORTED_WITH_WARNINGS" | "DUPLICATE" | "REJECTED";
+
+export interface ImportIssue {
+  code: string;
+  severity: "info" | "warning" | "error";
+  field?: string;
+  message: string;
+  originalValue?: string;
+  normalizedValue?: string;
+}
+
+export interface ImportRowReport {
+  lineNumber: number;
+  sourceId: string | null;
+  upcCode: string | null;
+  description: string | null;
+  status: ImportRowStatus;
+  issues: ImportIssue[];
+}
+
+export interface ImportRowCounts {
+  total: number;
+  imported: number;
+  importedWithWarnings: number;
+  duplicates: number;
+  rejected: number;
+  precisionLoss: number;
+}
+
+export interface ImportCreated {
+  categories: number;
+  subcategories: number;
+  products: number;
+}
+
+/** Previsualización: no modifica la base de datos. */
+export interface CatalogImportPreview {
+  sourceName: string;
+  contentSha256: string;
+  byteSize: number;
+  existingBatchId: number | null;
+  rows: ImportRowCounts;
+  wouldCreate: ImportCreated;
+  rowReports: ImportRowReport[];
+}
+
+/** Resultado definitivo de la importación confirmada. */
+export interface CatalogImportResult {
+  batchId: number;
+  sourceName: string;
+  contentSha256: string;
+  alreadyImported: boolean;
+  rows: ImportRowCounts;
+  created: ImportCreated;
+  catalogTotals: ImportCreated;
+  rowReports: ImportRowReport[];
+}
+
+export type ImportActionResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };

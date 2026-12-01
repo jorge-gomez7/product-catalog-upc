@@ -25,6 +25,8 @@ interface RequestOptions {
   body?: unknown;
   /** IP del cliente final, para que la API aplique límites por usuario y no por servidor. */
   forwardedFor?: string;
+  /** Tiempo máximo de espera (p. ej. mayor para importaciones de archivos). */
+  timeoutMs?: number;
 }
 
 export interface ApiResponse<T> {
@@ -38,10 +40,12 @@ export interface ApiResponse<T> {
  */
 export async function apiRequest<T>(
   path: string,
-  { method = "GET", token, body, forwardedFor }: RequestOptions = {},
+  { method = "GET", token, body, forwardedFor, timeoutMs = API_TIMEOUT_MS }: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData (multipart) define su propio Content-Type con el boundary.
+  const isMultipart = body instanceof FormData;
+  if (body !== undefined && !isMultipart) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   if (forwardedFor) headers["X-Forwarded-For"] = forwardedFor;
 
@@ -50,9 +54,9 @@ export async function apiRequest<T>(
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isMultipart ? body : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiError(

@@ -1,0 +1,342 @@
+/* Estilos específicos del asistente de importación. Reutiliza los tokens del
+   sistema de diseño; los indicadores y la tabla usan catalog.module.css. */
+
+.wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Pasos ---------- */
+.steps {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.stepActive {
+  border-color: var(--blue-200);
+  background: var(--blue-50);
+  color: var(--heading);
+}
+
+.stepActive .stepNumber {
+  background: var(--primary);
+  color: var(--white);
+}
+
+.stepDone .stepNumber {
+  background: var(--success-100);
+  color: var(--success-700);
+}
+
+.stepLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Paso 1: selección ---------- */
+.selectGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 20px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+  text-align: center;
+  transition:
+    border-color var(--dur) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.dropzoneActive {
+  border-color: var(--active);
+  background: var(--blue-50);
+}
+
+.dropIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--blue-50);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--blue-100);
+}
+
+.dropTitle {
+  color: var(--heading);
+  font-weight: 620;
+}
+
+.dropHint {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.fileCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.fileIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--blue-50);
+  color: var(--primary);
+}
+
+.fileMeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.fileName {
+  overflow: hidden;
+  color: var(--heading);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileSize {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.formatList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 10px 0 14px;
+}
+
+.columns code {
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--gray-100);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- Indicadores con tonos de estado ---------- */
+/* Variante de 5 columnas de .stats (catalog.module.css) para la previsualización. */
+.wizard .stats5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.statSuccess {
+  background: var(--success-50);
+  color: var(--success-700);
+}
+
+.statDanger {
+  background: var(--danger-50);
+  color: var(--danger-700);
+}
+
+.statNeutral {
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+/* ---------- Paso 2: filtros y tabla ---------- */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--gray-150);
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.filter:hover {
+  border-color: var(--border-strong);
+  color: var(--heading);
+}
+
+.filter:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.filter[aria-pressed="true"] {
+  border-color: var(--blue-200);
+  background: var(--blue-50);
+  color: var(--primary);
+}
+
+.filterCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.scroll {
+  max-height: 460px;
+  overflow: auto;
+}
+
+.lineCell {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.reason {
+  min-width: 220px;
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+.reasonError {
+  color: var(--danger-700);
+}
+
+.reasonWarning {
+  color: var(--warning-800);
+}
+
+.reasonMuted {
+  color: var(--text-subtle);
+}
+
+.tableNote {
+  padding: 10px 16px;
+  border-top: 1px solid var(--gray-150);
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.footerNote {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.sha {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .wizard .stats5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .selectGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .wizard .stats5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .steps {
+    flex-direction: column;
+  }
+
+  .actions > *,
+  .footer > * {
+    flex: 1 1 100%;
+  }
+}

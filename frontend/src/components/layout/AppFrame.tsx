@@ -24,13 +24,22 @@ const NAV: NavItem[] = [
     href: "/products",
     label: "Productos",
     icon: "layers",
-    isActive: (p) => p === "/products" || (p.startsWith("/products/") && p !== "/products/new"),
+    isActive: (p) =>
+      p === "/products" ||
+      (p.startsWith("/products/") && p !== "/products/new" && p !== "/products/import"),
   },
   {
     href: "/products/new",
     label: "Nuevo producto",
     icon: "plus",
     isActive: (p) => p === "/products/new",
+    adminOnly: true,
+  },
+  {
+    href: "/products/import",
+    label: "Importar CSV",
+    icon: "upload",
+    isActive: (p) => p === "/products/import",
     adminOnly: true,
   },
 ];
