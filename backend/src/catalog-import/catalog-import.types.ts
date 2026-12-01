@@ -18,6 +18,9 @@ export type ImportRowOutcome = 'IMPORTED' | 'IMPORTED_WITH_WARNINGS' | 'DUPLICAT
 export interface ImportRowReport {
   lineNumber: number;
   sourceId: string | null;
+  /** UPC normalizado (o el texto original si la fila no pudo normalizarse). */
+  upcCode: string | null;
+  description: string | null;
   status: ImportRowOutcome;
   issues: ImportIssue[];
 }
@@ -40,6 +43,23 @@ export interface CatalogImportSummary {
   /** Totales existentes en el catálogo al finalizar. */
   catalogTotals: { categories: number; subcategories: number; products: number };
   /** Filas con incidencias (advertencias, duplicados o rechazos). */
+  rowReports: ImportRowReport[];
+}
+
+/**
+ * Resultado de analizar un archivo sin modificar la base de datos. Se calcula con
+ * la misma lógica que la importación definitiva (modo simulación).
+ */
+export interface CatalogImportPreview {
+  sourceName: string;
+  contentSha256: string;
+  byteSize: number;
+  /** Lote existente con el mismo contenido (confirmar no insertaría nada). */
+  existingBatchId: number | null;
+  rows: CatalogImportSummary['rows'];
+  /** Elementos que se crearían al confirmar con el estado actual del catálogo. */
+  wouldCreate: CatalogImportSummary['created'];
+  /** Todas las filas del archivo con su resultado previsto. */
   rowReports: ImportRowReport[];
 }
 

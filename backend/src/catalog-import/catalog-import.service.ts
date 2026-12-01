@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CatalogImportError } from './catalog-import.errors';
 import {
   CatalogImportOptions,
+  CatalogImportPreview,
   CatalogImportSource,
   CatalogImportSummary,
   ImportRowOutcome,
@@ -31,9 +32,23 @@ interface PendingRow {
   status: ImportRowOutcome;
   issues: ImportIssue[];
   productId: number | null;
+  /** Valores para mostrar en reportes (normalizados si existen, si no los originales). */
+  display: { upcCode: string | null; description: string | null };
 }
 
 const sha256 = (data: string | Buffer): string => createHash('sha256').update(data).digest('hex');
+
+const UPC_COLUMN = 2;
+const DESCRIPTION_COLUMN = 1;
+
+function displayValues(
+  fields: string[],
+  normalized: { upcCode: string; upcDescription: string | null } | null,
+): PendingRow['display'] {
+  if (normalized) return { upcCode: normalized.upcCode, description: normalized.upcDescription };
+  const text = (value: string | undefined) => value?.trim().slice(0, 255) || null;
+  return { upcCode: text(fields[UPC_COLUMN]), description: text(fields[DESCRIPTION_COLUMN]) };
+}
 
 /**
  * Importa un CSV de catálogo con trazabilidad completa e idempotencia.
@@ -62,70 +77,144 @@ export class CatalogImportService {
     const records = this.parse(source.content, opts);
     const dataRecords = records.slice(1);
 
-    const summary = await this.prisma.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORT_LOCK_KEY})`;
+    const summary = await this.prisma
+      .$transaction(
+        async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${IMPORT_LOCK_KEY})`;
 
-        const existing = await tx.importBatch.findUnique({ where: { contentSha256 } });
-        if (existing) return this.summaryFromBatch(tx, existing.id, true);
+          const existing = await tx.importBatch.findUnique({ where: { contentSha256 } });
+          if (existing) return this.summaryFromBatch(tx, existing.id, true);
 
-        const { rows, created } = await this.processRecords(tx, dataRecords);
-        const count = (status: ImportRowOutcome) => rows.filter((r) => r.status === status).length;
-
-        const batch = await tx.importBatch.create({
-          data: {
-            sourceName: source.sourceName.slice(0, 255),
-            contentSha256,
-            byteSize: source.content.length,
-            triggeredBy: source.triggeredBy.slice(0, 254),
-            totalRows: rows.length,
-            importedRows: count('IMPORTED'),
-            importedWithWarnings: count('IMPORTED_WITH_WARNINGS'),
-            duplicateRows: count('DUPLICATE'),
-            rejectedRows: count('REJECTED'),
-            precisionLossRows: rows.filter(
-              (r) => r.productId !== null && r.normalized?.upcPrecisionLoss,
-            ).length,
-            categoriesCreated: created.categories,
-            subcategoriesCreated: created.subcategories,
-            productsCreated: created.products,
-            startedAt,
-            finishedAt: new Date(),
-          },
-        });
-
-        await tx.importRow.createMany({
-          data: rows.map((row) => ({
-            batchId: batch.id,
-            lineNumber: row.lineNumber,
-            rowHash: row.rowHash,
-            sourceId: row.sourceId?.slice(0, 50) ?? null,
-            rawLine: row.rawLine,
-            rawData: row.rawData,
-            normalizedData: row.normalized
-              ? {
-                  ...row.normalized,
-                  dateAdded: row.normalized.dateAdded.toISOString(),
-                  updatedDate: row.normalized.updatedDate.toISOString(),
-                }
-              : Prisma.JsonNull,
-            status: row.status,
-            issues: row.issues as unknown as Prisma.InputJsonValue,
-            productId: row.productId,
-          })),
-        });
-
-        return this.summaryFromBatch(tx, batch.id, false);
-      },
-      { maxWait: 10_000, timeout: 120_000 },
-    );
+          return this.persistBatch(tx, source, contentSha256, dataRecords, startedAt);
+        },
+        { maxWait: 10_000, timeout: 120_000 },
+      )
+      .catch((error: unknown) => {
+        // Un cambio concurrente del catálogo (p. ej. un alta manual con el mismo UPC)
+        // viola una restricción única: la transacción se revierte completa.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+          throw new CatalogImportError(
+            'CATALOG_CONFLICT',
+            'El catálogo cambió durante la importación; no se aplicó ningún cambio. Analice el archivo nuevamente.',
+          );
+        }
+        throw error;
+      });
 
     this.logger.log(
-      `Lote ${summary.batchId} (${summary.sourceName}): ${summary.rows.total} filas, ` +
-        `${summary.created.products} productos creados, ${summary.rows.rejected} rechazadas, ` +
-        `${summary.rows.duplicates} duplicadas${summary.alreadyImported ? ' [ya importado]' : ''}`,
+      `Lote ${summary.batchId} (${summary.sourceName}) por ${source.triggeredBy}: ` +
+        `${summary.rows.total} filas, ${summary.created.products} productos creados, ` +
+        `${summary.rows.rejected} rechazadas, ${summary.rows.duplicates} duplicadas` +
+        `${summary.alreadyImported ? ' [ya importado]' : ''}`,
     );
     return summary;
+  }
+
+  /**
+   * Analiza el archivo con la misma lógica que la importación, sin escribir en la
+   * base de datos. El resultado es orientativo: la confirmación vuelve a validar
+   * todo contra el estado del catálogo en ese momento.
+   */
+  async previewCatalog(
+    source: CatalogImportSource,
+    options: Partial<CatalogImportOptions> = {},
+  ): Promise<CatalogImportPreview> {
+    const opts = { ...DEFAULT_OPTIONS, ...options };
+    const contentSha256 = sha256(source.content);
+    const dataRecords = this.parse(source.content, opts).slice(1);
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        const existing = await tx.importBatch.findUnique({
+          where: { contentSha256 },
+          select: { id: true },
+        });
+        const { rows, created } = await this.processRecords(tx, dataRecords, { dryRun: true });
+        const accepted = (r: PendingRow) =>
+          r.status === 'IMPORTED' || r.status === 'IMPORTED_WITH_WARNINGS';
+
+        return {
+          sourceName: source.sourceName,
+          contentSha256,
+          byteSize: source.content.length,
+          existingBatchId: existing?.id ?? null,
+          rows: {
+            total: rows.length,
+            imported: rows.filter((r) => r.status === 'IMPORTED').length,
+            importedWithWarnings: rows.filter((r) => r.status === 'IMPORTED_WITH_WARNINGS').length,
+            duplicates: rows.filter((r) => r.status === 'DUPLICATE').length,
+            rejected: rows.filter((r) => r.status === 'REJECTED').length,
+            precisionLoss: rows.filter((r) => accepted(r) && r.normalized?.upcPrecisionLoss).length,
+          },
+          wouldCreate: created,
+          rowReports: rows.map((row) => ({
+            lineNumber: row.lineNumber,
+            sourceId: row.sourceId,
+            upcCode: row.display.upcCode,
+            description: row.display.description,
+            status: row.status,
+            issues: row.issues,
+          })),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, timeout: 60_000 },
+    );
+  }
+
+  private async persistBatch(
+    tx: Tx,
+    source: CatalogImportSource,
+    contentSha256: string,
+    dataRecords: CsvRecord[],
+    startedAt: Date,
+  ): Promise<CatalogImportSummary> {
+    const { rows, created } = await this.processRecords(tx, dataRecords, { dryRun: false });
+    const count = (status: ImportRowOutcome) => rows.filter((r) => r.status === status).length;
+
+    const batch = await tx.importBatch.create({
+      data: {
+        sourceName: source.sourceName.slice(0, 255),
+        contentSha256,
+        byteSize: source.content.length,
+        triggeredBy: source.triggeredBy.slice(0, 254),
+        totalRows: rows.length,
+        importedRows: count('IMPORTED'),
+        importedWithWarnings: count('IMPORTED_WITH_WARNINGS'),
+        duplicateRows: count('DUPLICATE'),
+        rejectedRows: count('REJECTED'),
+        precisionLossRows: rows.filter(
+          (r) => r.productId !== null && r.normalized?.upcPrecisionLoss,
+        ).length,
+        categoriesCreated: created.categories,
+        subcategoriesCreated: created.subcategories,
+        productsCreated: created.products,
+        startedAt,
+        finishedAt: new Date(),
+      },
+    });
+
+    await tx.importRow.createMany({
+      data: rows.map((row) => ({
+        batchId: batch.id,
+        lineNumber: row.lineNumber,
+        rowHash: row.rowHash,
+        sourceId: row.sourceId?.slice(0, 50) ?? null,
+        rawLine: row.rawLine,
+        rawData: row.rawData,
+        normalizedData: row.normalized
+          ? {
+              ...row.normalized,
+              dateAdded: row.normalized.dateAdded.toISOString(),
+              updatedDate: row.normalized.updatedDate.toISOString(),
+            }
+          : Prisma.JsonNull,
+        status: row.status,
+        issues: row.issues as unknown as Prisma.InputJsonValue,
+        productId: row.productId,
+      })),
+    });
+
+    return this.summaryFromBatch(tx, batch.id, false);
   }
 
   private parse(content: Buffer, opts: CatalogImportOptions): CsvRecord[] {
@@ -144,6 +233,10 @@ export class CatalogImportService {
       throw new CatalogImportError('INVALID_ENCODING', 'El archivo no está codificado en UTF-8');
     }
     if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    // Un CSV de texto no contiene bytes nulos: protege ante binarios renombrados.
+    if (text.includes('\u0000')) {
+      throw new CatalogImportError('INVALID_ENCODING', 'El archivo contiene datos binarios');
+    }
 
     let records: CsvRecord[];
     try {
@@ -172,9 +265,15 @@ export class CatalogImportService {
     return records;
   }
 
+  /**
+   * Valida cada fila contra el archivo y el catálogo. Con `dryRun` no escribe en
+   * la base de datos: simula en memoria las altas para que las validaciones entre
+   * filas (UPC repetidos, jerarquía nueva) den el mismo resultado que la importación.
+   */
   private async processRecords(
     tx: Tx,
     records: CsvRecord[],
+    { dryRun }: { dryRun: boolean },
   ): Promise<{
     rows: PendingRow[];
     created: { categories: number; subcategories: number; products: number };
@@ -294,13 +393,9 @@ export class CatalogImportService {
         if (!normalized || hasErrors(issues)) {
           status = 'REJECTED';
         } else {
-          productId = await this.persistProduct(
-            tx,
-            normalized,
-            categories,
-            subcategoryParent,
-            created,
-          );
+          productId = dryRun
+            ? (this.simulateProduct(normalized, categories, subcategoryParent, created), null)
+            : await this.persistProduct(tx, normalized, categories, subcategoryParent, created);
           upcOwner.set(normalized.upcCode, `la línea ${record.lineNumber} de este archivo`);
           status = hasWarnings(issues) ? 'IMPORTED_WITH_WARNINGS' : 'IMPORTED';
         }
@@ -317,10 +412,29 @@ export class CatalogImportService {
         status,
         issues,
         productId,
+        display: displayValues(record.fields, item.normalized),
       });
     }
 
     return { rows, created };
+  }
+
+  /** Registra en memoria lo que `persistProduct` crearía (modo simulación). */
+  private simulateProduct(
+    row: NormalizedRow,
+    categories: Set<string>,
+    subcategoryParent: Map<string, string>,
+    created: { categories: number; subcategories: number; products: number },
+  ): void {
+    if (!categories.has(row.categoryCode)) {
+      categories.add(row.categoryCode);
+      created.categories++;
+    }
+    if (!subcategoryParent.has(row.subCategoryCode)) {
+      subcategoryParent.set(row.subCategoryCode, row.categoryCode);
+      created.subcategories++;
+    }
+    created.products++;
   }
 
   private async persistProduct(
@@ -369,7 +483,14 @@ export class CatalogImportService {
     const flagged = await tx.importRow.findMany({
       where: { batchId, status: { not: 'IMPORTED' } },
       orderBy: { lineNumber: 'asc' },
-      select: { lineNumber: true, sourceId: true, status: true, issues: true },
+      select: {
+        lineNumber: true,
+        sourceId: true,
+        status: true,
+        issues: true,
+        rawData: true,
+        normalizedData: true,
+      },
     });
     const [categories, subcategories, products] = await Promise.all([
       tx.category.count(),
@@ -380,6 +501,10 @@ export class CatalogImportService {
     const rowReports: ImportRowReport[] = flagged.map((row) => ({
       lineNumber: row.lineNumber,
       sourceId: row.sourceId,
+      ...displayValues(
+        row.rawData as string[],
+        row.normalizedData as { upcCode: string; upcDescription: string | null } | null,
+      ),
       status: row.status,
       issues: row.issues as unknown as ImportIssue[],
     }));

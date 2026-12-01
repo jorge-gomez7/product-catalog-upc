@@ -122,6 +122,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return { status, code: fallbackCode, message: response };
     }
 
+    // multer responde en inglés ("File too large"); se uniforma el mensaje del límite de carga.
+    if (status === 413 && /too large/i.test(exception.message)) {
+      return {
+        status,
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'El archivo supera el tamaño máximo permitido (2 MB)',
+      };
+    }
+
     // Ruta inexistente: Express genera "Cannot GET /ruta?query", que reflejaría
     // la query string (potencialmente con datos sensibles) en la respuesta.
     if (status === 404 && /^Cannot [A-Z]+ /.test(exception.message)) {
