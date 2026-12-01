@@ -14,9 +14,14 @@ son responsabilidad del desarrollador.
 
 | Herramienta | Propósito | Estado |
 |---|---|---|
-| ChatGPT | Análisis de requerimientos, arquitectura y seguridad | Utilizada |
-| Claude Code (Opus 5.5) | Análisis integral, planificación técnica, implementación y validación | Utilizada |
-| Cursor | Inspección, edición y revisión del código | Planificada |
+| ChatGPT | Análisis de requerimientos, planificación, revisión de decisiones y generación de referencias visuales (`referencias-visuales/`) | Utilizada |
+| Claude Code (Opus 5.5) — sesión principal | Análisis integral, planificación técnica, implementación del backend y del Front, importación CSV, Docker y validación | Utilizada |
+| Claude Code — sesión independiente | Rediseño visual (bloques 6.1–6.2, ver [07](prompts/07-redesign-ui.md)) | Utilizada |
+
+Los extractos de prompts incluidos en `prompts/` están identificados como tales: son
+fragmentos resumidos (las omisiones se marcan con `[...]`), no transcripciones literales
+completas de las conversaciones. Las fechas de los registros corresponden a la hora local
+del desarrollador (UTC−6), salvo que se indique UTC explícitamente.
 
 ## Metodología
 

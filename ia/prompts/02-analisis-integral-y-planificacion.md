@@ -9,7 +9,7 @@
 > cifras sobre notación científica y precisión que aparecen aquí no aplican al archivo
 > original. Ver [06 - CSV original y reanálisis](06-csv-original-y-reanalisis.md).
 
-## Prompt utilizado
+## Prompt utilizado (transcripción completa)
 
 ```text
 Actúa como Senior Software Engineer y colaborador técnico del proyecto.

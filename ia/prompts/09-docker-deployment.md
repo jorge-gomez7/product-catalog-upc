@@ -1,6 +1,6 @@
 # 09 - Bloque 8: Docker, healthchecks y automatización del despliegue
 
-**Fecha:** 2026-12-01
+**Fecha:** 2026-12-01 (UTC; 2026-11-30 en hora local, UTC−6)
 **Herramienta:** Claude Code (Opus 5.5)
 **Fase:** Despliegue reproducible
 
@@ -97,8 +97,9 @@ de copiar el código fuente; la capa de dependencias se mantiene en caché. Tamb
 
 ## Matriz de cumplimiento contra el PDF
 
-Leyenda: ✅ cumple · ✅* cumple con desviación documentada (objetivo funcional preservado,
-ver `ia/planes/02-plan-tecnico-aprobado.md`).
+Leyenda: ✅ cumple · ✅* desviación documentada: preserva el objetivo funcional, pero **no
+es un cumplimiento literal** de la instrucción técnica original (ver
+`ia/planes/02-plan-tecnico-aprobado.md`).
 
 | Requisito | Estado | Evidencia / nota |
 |---|---|---|
@@ -135,7 +136,7 @@ ver `ia/planes/02-plan-tecnico-aprobado.md`).
 | Endpoint `GET /products/:id/delete` | ✅* | `DELETE /products/:id` |
 | `POST /load` (opcional) | ✅ | Carga mediante CLI documentada (opción permitida) |
 | HU-E1 Pruebas Jest | ✅ | 127 unitarias y 104 e2e |
-| HU-E2 `/health` y healthcheck en docker-compose | ✅ (Docker pendiente de validación) | `GET /health` probado en e2e; healthchecks definidos en `docker-compose.app.yml` |
+| HU-E2 `/health` y healthcheck en docker-compose | ✅ | `GET /health` probado en e2e; healthchecks de `db`, `backend` y `frontend` validados en el entorno Docker aislado |
 | HU-E3 Selección dependiente | ✅ | Formulario de producto |
 | Entregables: commits incrementales, carpeta `ia/`, README | ✅ | Historial, `ia/`, README |
 | README: incluir `.env` en el repositorio | ✅* | Solo `.env.example` + `npm run env:init` (D13) |

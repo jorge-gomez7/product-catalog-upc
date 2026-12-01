@@ -103,3 +103,11 @@ Segunda ejecución: lote ya importado, 0 inserciones.
 
 - Mantener o rechazar el UPC en notación científica del Id 104 (hoy: importado y marcado).
 - Exponer en la API e interfaz la advertencia de dígito verificador (hoy: solo en `import_row`).
+
+### Resolución definitiva (posterior)
+
+- **Id 104 (`4.24E+11`):** se conserva en el catálogo con la marca de precisión comprometida
+  (`upc_precision_loss = true`).
+- **Dígito verificador UPC-A:** se muestra en el detalle del producto como indicador
+  informativo (bloques 6.1–6.2, ver [07](07-redesign-ui.md)), sin modificar las reglas de
+  aceptación del backend.

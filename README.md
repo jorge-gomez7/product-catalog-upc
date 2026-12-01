@@ -107,8 +107,9 @@ npm install
 npm run dev                # http://localhost:3001
 ```
 
-El Front se comunica con la API solo desde su servidor (patrón BFF): el navegador nunca recibe
-el JWT, que se guarda en una cookie HttpOnly. No requiere configuración para desarrollo local.
+El Front se comunica con la API solo desde su servidor (patrón BFF): la sesión se mantiene
+mediante una cookie HttpOnly que contiene el JWT, por lo que el JWT no es accesible desde el
+JavaScript del navegador. No requiere configuración para desarrollo local.
 
 ## Carga inicial
 
@@ -241,3 +242,6 @@ expiración de 1 hora, sesión en cookie HttpOnly en lugar de localStorage, toke
 `DELETE /products/:id`, contraseñas con hash, errores sin detalle interno), junto con su
 justificación y el objetivo funcional preservado, se documentan en
 [`ia/planes/02-plan-tecnico-aprobado.md`](ia/planes/02-plan-tecnico-aprobado.md).
+
+Estas desviaciones preservan los objetivos funcionales, pero **no representan un cumplimiento
+literal** de todas las instrucciones técnicas originales del enunciado.

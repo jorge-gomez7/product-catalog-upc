@@ -9,7 +9,7 @@
 > cifras sobre notación científica y precisión que aparecen aquí no aplican al archivo
 > original. Ver [06 - CSV original y reanálisis](06-csv-original-y-reanalisis.md).
 
-## Prompt utilizado
+## Prompt utilizado (extracto)
 
 ```text
 He revisado la propuesta técnica. Se aprueba la estrategia general con los siguientes

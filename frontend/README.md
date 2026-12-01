@@ -5,7 +5,8 @@ fuente Geist servida localmente (paquete `geist`, sin peticiones a servicios ext
 
 ## Arquitectura: Backend for Frontend (BFF)
 
-El navegador **nunca** se comunica con la API ni recibe el JWT:
+El navegador **nunca** se comunica con la API; la sesión se mantiene con una cookie HttpOnly
+que contiene el JWT, inaccesible desde el JavaScript del navegador:
 
 ```
 Navegador ──(cookie HttpOnly)──▶ Servidor Next.js ──(Authorization: Bearer)──▶ API NestJS

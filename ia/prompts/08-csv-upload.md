@@ -1,6 +1,6 @@
 # 08 - Bloque 7: importación gráfica de productos mediante CSV (valor agregado)
 
-**Fecha:** 2026-12-01
+**Fecha:** 2026-12-01 (UTC; 2026-11-30 en hora local, UTC−6)
 **Herramienta:** Claude Code (Opus 5.5)
 **Fase:** Funcionalidad adicional — **no es un requisito obligatorio de la prueba**
 
